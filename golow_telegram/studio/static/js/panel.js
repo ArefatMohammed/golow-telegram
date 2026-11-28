@@ -142,9 +142,9 @@
     $("oaBar").className = "bar" + (target ? "" : " tb");
     $("oaBar").firstChild.style.width = (target ? Math.min(100, (count / target) * 100) : 100).toFixed(1) + "%";
     $("oaNote").textContent = beat ? (beat.cardOn === false ? "Auction card hidden on stream" : "") : onair ? "Overlay not connected yet" : "";
-    var warn = beat && beat.welcomeOn && beat.welcomeStatus && beat.welcomeStatus !== "ok";
+    var warn = beat && beat.welcomeOn && beat.welcomeStatus === "error";
     $("oaWarn").classList.toggle("hidden", !warn);
-    $("oaWarn").textContent = warn ? "Welcome popups cover Telegram sign-ups only until an admin signs in to this panel again (the server lost its GOLOW admin session)." : "";
+    $("oaWarn").textContent = warn ? "Welcome popups cover Telegram sign-ups only for now: the server can't reach GOLOW for website sign-ups. It keeps retrying." : "";
   }
 
   // ---------- controls ----------
