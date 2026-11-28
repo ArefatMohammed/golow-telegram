@@ -44,3 +44,11 @@ def test_internal_api_address_keeps_the_public_one_for_browsers():
     assert s.golow_api_origin == "https://api.golow.et"  # the studio's hub and CSP use this
     with pytest.raises(ValidationError, match="PUBLIC_API_URL"):
         Settings(**BASE, environment="prod", public_api_url="https://api-dev.golow.et")
+
+
+def test_scene_links_last_30_days_on_dev_and_7_on_prod():
+    assert Settings(**BASE).studio_scene_key_days == 30
+    assert Settings(**BASE, environment="prod").studio_scene_key_days == 7
+    assert Settings(**BASE, environment="prod", studio_scene_key_days=3).studio_scene_key_days == 3  # explicit wins
+    with pytest.raises(ValidationError):
+        Settings(**BASE, studio_scene_key_days=-1)

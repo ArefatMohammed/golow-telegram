@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 Environment = Literal["dev", "prod"]
 
 #: Addresses per environment (see the table in the README).
-PRESETS: dict[str, dict[str, str]] = {
+PRESETS: dict[str, dict[str, str | int]] = {
     "dev": {
         "golow_api_url": "https://api-dev.golow.et/api/v1",
         "public_api_url": "https://api-dev.golow.et",
@@ -24,6 +24,7 @@ PRESETS: dict[str, dict[str, str]] = {
         "website_url": "https://dev.golow.et",
         "bot_username": "GolowBidDevBot",
         "studio_host": "live-dev.golow.et",
+        "studio_scene_key_days": 30,
     },
     "prod": {
         "golow_api_url": "https://api.golow.et/api/v1",
@@ -32,6 +33,8 @@ PRESETS: dict[str, dict[str, str]] = {
         "website_url": "https://golow.et",
         "bot_username": "GolowBidBot",
         "studio_host": "live.golow.et",
+        # Shorter on production: a leaked OBS link stops working within a week.
+        "studio_scene_key_days": 7,
     },
 }
 
@@ -77,8 +80,9 @@ class Settings(BaseSettings):
     studio_host: str = ""
     #: How long an admin stays signed in to the control panel.
     studio_session_hours: int = 12
-    #: How long an OBS scene link (overlay/board/reveal with ?key=) keeps working.
-    studio_scene_key_days: int = 30
+    #: How long an OBS scene link (overlay/board/reveal with ?key=) keeps working, in days. Preset: 30 on dev,
+    #: 7 on prod (0 = use the preset).
+    studio_scene_key_days: int = 0
     #: Send the session cookie over HTTPS only. Turn off only for local development over http.
     studio_cookie_secure: bool = True
 
@@ -115,6 +119,8 @@ class Settings(BaseSettings):
         self.website_url = self.website_url.rstrip("/")
         self.bot_username = self.bot_username.lstrip("@")
         self.studio_host = self.studio_host.strip().lower()
+        if self.studio_scene_key_days < 1:
+            raise ValueError("STUDIO_SCENE_KEY_DAYS must be at least 1")
         # The costly mistake is a production bot or studio showing dev data (or the reverse): refuse to start.
         other = "dev" if self.environment == "prod" else "prod"
         if self.golow_api_url == PRESETS[other]["golow_api_url"]:
