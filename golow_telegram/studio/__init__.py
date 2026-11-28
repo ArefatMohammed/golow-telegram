@@ -1,8 +1,8 @@
 """GOLOW Live Studio: the OBS control panel and scenes for TikTok Live, served at live.golow.et.
 
 * Admins sign in with their GOLOW admin platform credentials (phone + password). The backend checks them and
-  confirms an active admin; the browser gets only the studio's own signed session cookie. The latest admin's
-  GOLOW tokens stay in this server's memory for the new-user feed (see feed.py) until they sign out.
+  confirms an active admin, then that GOLOW session is revoked: the browser gets only the studio's own signed
+  session cookie and this server keeps no GOLOW tokens. Signing out revokes the studio session server-side too.
 * OBS Browser Sources can't sign in, so the panel mints signed, expiring scene links (``?key=…``).
 * Auction data comes through a read-only proxy of four public GET endpoints (no CORS setup needed on the API).
   Live events come straight from the API's anonymous SignalR hub.
@@ -11,6 +11,7 @@
 import json
 import logging
 import re
+import secrets
 import time
 from collections import deque
 from pathlib import Path
@@ -20,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from ..api import GolowApi, Tokens
+from ..api import GolowApi
 from ..config import Settings
 from .feed import NewUserFeed
 from .qr import qr_svg
@@ -69,6 +70,34 @@ class _Attempts:
         return True
 
 
+class _SignedOut:
+    """Session ids signed out before their expiry, so a copied cookie stops working at sign-out (sessions are
+    otherwise stateless signed tokens). Entries leave when the session would have expired anyway, and the size is
+    capped, so memory stays small."""
+
+    def __init__(self, cap: int = 10_000) -> None:
+        self.cap = cap
+        self._until: dict[str, float] = {}
+
+    def add(self, sid: str, exp: float, now: float | None = None) -> None:
+        now = time.time() if now is None else now
+        if len(self._until) >= self.cap:
+            self._until = {k: v for k, v in self._until.items() if v > now}
+            if len(self._until) >= self.cap:  # still full: drop the entries that expire soonest
+                for k in sorted(self._until, key=self._until.get)[: self.cap // 10]:
+                    del self._until[k]
+        self._until[sid] = exp
+
+    def __contains__(self, sid: object) -> bool:
+        exp = self._until.get(sid) if isinstance(sid, str) else None
+        if exp is None:
+            return False
+        if exp <= time.time():
+            del self._until[sid]
+            return False
+        return True
+
+
 def _secret(settings: Settings) -> bytes:
     assert settings.studio_secret is not None
     return settings.studio_secret.get_secret_value().encode()
@@ -77,7 +106,10 @@ def _secret(settings: Settings) -> bytes:
 def session_of(request: Request) -> dict | None:
     settings: Settings = request.app.state.settings
     token = request.cookies.get(COOKIE)
-    return verify(_secret(settings), token, "session") if token else None
+    session = verify(_secret(settings), token, "session") if token else None
+    if session is None or session.get("sid") in request.app.state.studio_signed_out:
+        return None
+    return session
 
 
 def scene_key_ok(request: Request) -> bool:
@@ -166,10 +198,9 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed) -> APIRou
         if result.outcome != "ok":
             return JSONResponse({"error": "Couldn't reach GOLOW. Try again in a moment."}, status_code=502)
         log.info("Studio sign-in by admin %s.", result.user_id)
-        # The admin's GOLOW tokens stay on this server (memory only) for the new-user feed.
-        await feed.use_admin(result.user_id, Tokens(result.access_token or "", result.refresh_token or ""))
         ttl = settings.studio_session_hours * 3600
-        token = sign(_secret(settings), "session", {"uid": result.user_id, "name": result.name or "Admin"}, ttl)
+        claims = {"uid": result.user_id, "name": result.name or "Admin", "sid": secrets.token_urlsafe(12)}
+        token = sign(_secret(settings), "session", claims, ttl)
         response = JSONResponse({"ok": True, "name": result.name})
         response.set_cookie(COOKIE, token, max_age=ttl, httponly=True, secure=settings.studio_cookie_secure, samesite="strict", path="/")
         return response
@@ -177,8 +208,8 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed) -> APIRou
     @router.post("/auth/logout")
     async def logout(request: Request) -> JSONResponse:
         session = session_of(request)
-        if session is not None:
-            await feed.drop_admin(session.get("uid"))
+        if session is not None and isinstance(session.get("sid"), str):
+            request.app.state.studio_signed_out.add(session["sid"], session["exp"])
         response = JSONResponse({"ok": True})
         response.delete_cookie(COOKIE, path="/", httponly=True, secure=settings.studio_cookie_secure, samesite="strict")
         return response
@@ -273,6 +304,7 @@ class StudioHostMiddleware:
 
 
 def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed) -> None:
+    app.state.studio_signed_out = _SignedOut()
     app.include_router(build_router(settings, api, feed))
     for folder in ("js", "css", "sounds"):
         (STATIC / folder).mkdir(exist_ok=True)

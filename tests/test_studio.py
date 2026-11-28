@@ -1,3 +1,6 @@
+import time
+from pathlib import Path
+
 import httpx
 import pytest
 import respx
@@ -6,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from golow_telegram.api import GolowApi
 from golow_telegram.app import create_app
-from golow_telegram.studio import _Attempts
+from golow_telegram.studio import _Attempts, _SignedOut
 from golow_telegram.studio.tokens import sign, verify
 
 from .conftest import KEY
@@ -60,7 +63,7 @@ def test_pages_need_a_session(studio_settings, bot):
 
 
 @respx.mock
-def test_admin_login_sets_session_and_sign_out_revokes_backend_tokens(studio_settings, bot):
+def test_admin_login_keeps_no_golow_session_and_sign_out_revokes_the_cookie(studio_settings, bot):
     logout = login_routes()
     with make_client(studio_settings, bot) as c:
         r = c.post("/studio/auth/login", json={"phone": "0911000000", "password": "pw"})
@@ -68,13 +71,17 @@ def test_admin_login_sets_session_and_sign_out_revokes_backend_tokens(studio_set
         cookie = r.headers["set-cookie"]
         assert "httponly" in cookie.lower() and "samesite=strict" in cookie.lower()
         assert "acc" not in cookie and "ref" not in cookie  # no GOLOW tokens leave the server
+        # The GOLOW session only confirmed an admin: it is revoked at once and nothing is kept.
+        assert logout.called and logout.calls[0].request.headers["authorization"] == "Bearer acc"
         assert c.get("/studio/").status_code == 200
         assert c.get("/studio/auth/me").json()["name"] == "Hana"
         assert "Hana" in c.get("/studio/config.js").text
-        assert not logout.called  # kept server-side for the new-user feed
+        stolen = c.cookies.get("golow_studio")
         c.post("/studio/auth/logout")
-    assert logout.called  # signing out revokes the GOLOW session
-    assert logout.calls[0].request.headers["authorization"] == "Bearer acc"
+        # Signing out revokes the studio session server-side: a copy of the cookie no longer works.
+        c.cookies.set("golow_studio", stolen)
+        assert c.get("/studio/auth/me").status_code == 401
+        assert c.get("/studio/", follow_redirects=False).status_code == 303
     sent = respx.calls[0].request
     assert sent.url.path == "/api/v1/auth/login" and "x-internal-key" not in sent.headers
 
@@ -98,6 +105,25 @@ def test_wrong_password_and_api_down(studio_settings, bot):
         assert r.status_code == 400 and "Ethiopian phone number" in r.json()["error"]
         route.side_effect = httpx.ConnectError("down")
         assert c.post("/studio/auth/login", json={"phone": "0911000000", "password": "x"}).status_code == 502
+
+
+def test_signed_out_sessions_are_bounded_and_expire():
+    s = _SignedOut(cap=10)
+    for i in range(50):
+        s.add(f"sid{i}", exp=time.time() + 600)
+    assert len(s._until) <= 10 and "sid49" in s
+    s.add("old", exp=time.time() - 1)
+    assert "old" not in s
+
+
+def test_nginx_overwrites_the_forwarded_ip():
+    # The per-IP sign-in limit trusts X-Forwarded-For; an appended header would let a visitor choose their "IP".
+    confs = list(Path(__file__).resolve().parents[1].joinpath("deploy", "nginx").glob("*.conf"))
+    assert confs, "deploy/nginx/*.conf not found"
+    for f in confs:
+        text = f.read_text()
+        assert "proxy_set_header X-Forwarded-For $remote_addr;" in text, f
+        assert "$proxy_add_x_forwarded_for" not in text, f
 
 
 def test_login_attempts_are_limited_per_ip():
