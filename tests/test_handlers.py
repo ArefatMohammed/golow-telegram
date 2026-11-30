@@ -20,7 +20,7 @@ async def test_start_shows_open_button_and_share_prompt(settings):
     msg = make_message()
     await handlers.on_start(msg, CommandObject(prefix="/", command="start", args=None), settings)
     first, second = msg.answer.call_args_list
-    assert first.args[0] == TEXTS["en"]["welcome"]
+    assert first.args[0] == TEXTS["am"]["welcome"]
     assert buttons(first)[0].web_app.url == "https://app.test/tg"
     assert second.kwargs["reply_markup"].keyboard[0][0].request_contact is True
 
@@ -53,7 +53,7 @@ async def test_own_contact_links_account(settings):
     msg = make_message(user_id=42, contact={"user_id": 42, "phone_number": "+251911222333"})
     await handlers.on_contact(msg, api, settings)
     api.link.assert_awaited_once_with(42, "+251911222333", "Abebe", "Kebede", "abebe_k", "en")
-    assert msg.answer.call_args_list[0].args[0] == TEXTS["en"]["linked_existing"]
+    assert msg.answer.call_args_list[0].args[0] == TEXTS["am"]["linked_existing"]
 
 
 @pytest.mark.parametrize("contact", [{"user_id": 999, "phone_number": "+251911000000"}, {"user_id": None, "phone_number": "+251911000000"}])
@@ -63,7 +63,7 @@ async def test_someone_elses_contact_is_refused(settings, contact):
     msg = make_message(user_id=42, contact=contact)
     await handlers.on_contact(msg, api, settings)
     api.link.assert_not_awaited()
-    assert msg.answer.call_args.args[0] == TEXTS["en"]["not_own_contact"]
+    assert msg.answer.call_args.args[0] == TEXTS["am"]["not_own_contact"]
 
 
 @pytest.mark.parametrize(("outcome", "key"), [("conflict", "conflict"), ("invalid", "invalid_phone"), ("error", "error"), ("CreatedAccount", "created_account")])
@@ -73,4 +73,4 @@ async def test_link_outcomes_are_explained(settings, outcome, key):
     api.link.return_value = LinkResult(outcome)
     msg = make_message(user_id=7, contact={"user_id": 7, "phone_number": "0911999888"})
     await handlers.on_contact(msg, api, settings)
-    assert msg.answer.call_args_list[0].args[0] == TEXTS["en"][key]
+    assert msg.answer.call_args_list[0].args[0] == TEXTS["am"][key]

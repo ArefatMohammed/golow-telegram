@@ -43,7 +43,8 @@ def test_notify_sends_escaped_message_with_open_button(settings, bot):
     assert r.status_code == 200 and r.json() == {"delivered": True}
     kwargs = bot.send_message.call_args.kwargs
     assert kwargs["chat_id"] == 42
-    assert "Tank &lt;b&gt;&amp;&lt;/b&gt;: ETB 12.34" in kwargs["text"]
+    # Amharic even for an English Telegram app: GOLOW speaks Amharic first.
+    assert "Tank &lt;b&gt;&amp;&lt;/b&gt;፦ 12.34 ብር" in kwargs["text"]
     assert kwargs["reply_markup"].inline_keyboard[0][0].web_app.url == "https://app.test/tg?start=auction_11"
 
 
