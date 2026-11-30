@@ -5,9 +5,14 @@ from typing import Literal
 Lang = Literal["en", "am"]
 
 
+#: GOLOW speaks Amharic first. English stays below for when users can pick a language in the bot.
+DEFAULT_LANG: Lang = "am"
+
+
 def lang_of(language_code: str | None) -> Lang:
-    """Amharic for Telegram users whose app language is Amharic, English otherwise."""
-    return "am" if (language_code or "").lower().startswith("am") else "en"
+    """Amharic for everyone: the Telegram app language is English on most phones here, so it says nothing about
+    what the user reads best. (The argument stays for the call sites and a future language choice.)"""
+    return DEFAULT_LANG
 
 
 TEXTS: dict[Lang, dict[str, str]] = {

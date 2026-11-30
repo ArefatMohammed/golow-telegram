@@ -34,11 +34,10 @@ def build_dispatcher(settings: Settings, api: GolowApi, welcome_feed: NewUserFee
 
 async def setup_bot_profile(bot: Bot, settings: Settings) -> None:
     """Commands and the chat's menu button, which opens the Mini App."""
-    await bot.set_my_commands([BotCommand(command="start", description="Open GOLOW"), BotCommand(command="help", description="How GOLOW works")])
-    await bot.set_my_commands(
-        [BotCommand(command="start", description="GOLOW ክፈት"), BotCommand(command="help", description="GOLOW እንዴት ይሠራል")],
-        language_code="am",
-    )
+    # Amharic for everyone (the bot speaks Amharic first). The old English default and "am" lists are replaced.
+    commands = [BotCommand(command="start", description="GOLOW ክፈት"), BotCommand(command="help", description="GOLOW እንዴት ይሠራል")]
+    await bot.set_my_commands(commands)
+    await bot.set_my_commands(commands, language_code="am")
     await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="GOLOW", web_app=WebAppInfo(url=settings.miniapp_url)))
 
 
