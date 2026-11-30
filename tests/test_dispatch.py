@@ -31,7 +31,7 @@ def bot():
 async def test_start_command_is_routed(settings, bot):
     dp = build_dispatcher(settings, AsyncMock())
     await dp.feed_update(bot, update(1, text="/start auction_7"))
-    assert sent_texts(bot)[:2] == [TEXTS["en"]["welcome"], TEXTS["en"]["share_prompt"]]
+    assert sent_texts(bot)[:2] == [TEXTS["am"]["welcome"], TEXTS["am"]["share_prompt"]]
 
 
 @pytest.mark.asyncio
@@ -41,7 +41,7 @@ async def test_own_contact_reaches_the_link_handler_with_injected_api(settings, 
     dp = build_dispatcher(settings, api)
     await dp.feed_update(bot, update(2, contact={"phone_number": "+251911999888", "first_name": "Sara", "user_id": 42}))
     api.link.assert_awaited_once_with(42, "+251911999888", "Sara", None, None, "en")
-    assert sent_texts(bot)[0] == TEXTS["en"]["created_account"]
+    assert sent_texts(bot)[0] == TEXTS["am"]["created_account"]
 
 
 @pytest.mark.asyncio
@@ -50,11 +50,11 @@ async def test_forwarded_contact_is_refused_end_to_end(settings, bot):
     dp = build_dispatcher(settings, api)
     await dp.feed_update(bot, update(3, contact={"phone_number": "+251911000000", "first_name": "Other", "user_id": 777}))
     api.link.assert_not_awaited()
-    assert sent_texts(bot) == [TEXTS["en"]["not_own_contact"]]
+    assert sent_texts(bot) == [TEXTS["am"]["not_own_contact"]]
 
 
 @pytest.mark.asyncio
 async def test_other_text_gets_help(settings, bot):
     dp = build_dispatcher(settings, AsyncMock())
     await dp.feed_update(bot, update(4, text="hello"))
-    assert sent_texts(bot) == [TEXTS["en"]["help"]]
+    assert sent_texts(bot) == [TEXTS["am"]["help"]]
