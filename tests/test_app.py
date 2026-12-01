@@ -120,3 +120,16 @@ def test_link_sends_the_language(settings):
 
         asyncio.run(go())
         assert b'"languageCode":"am"' in route.calls.last.request.content.replace(b" ", b"")
+
+
+def test_link_sends_the_referral_code(settings):
+    with respx.mock:
+        route = respx.post(f"{settings.golow_api_url}/internal/telegram/link").respond(200, json={"data": {"outcome": "CreatedAccount", "userId": 3}})
+
+        async def go():
+            api = GolowApi(settings.golow_api_url, KEY)
+            await api.link(7, "0911", "A", None, None, "am", referral_code="AB12CD3")
+            await api.aclose()
+
+        asyncio.run(go())
+        assert b'"referralCode":"AB12CD3"' in route.calls.last.request.content.replace(b" ", b"")
