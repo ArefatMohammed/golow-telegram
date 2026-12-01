@@ -17,6 +17,7 @@ from . import notify, studio
 from .api import GolowApi
 from .config import Settings, get_settings
 from .handlers import build_router
+from .referrals import PendingReferrals
 from .studio.feed import NewUserFeed
 
 log = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ def build_dispatcher(settings: Settings, api: GolowApi, welcome_feed: NewUserFee
     dp["settings"] = settings
     dp["api"] = api
     dp["welcome_feed"] = welcome_feed
+    dp["pending_referrals"] = PendingReferrals()
     return dp
 
 
