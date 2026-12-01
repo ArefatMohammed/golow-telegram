@@ -5,6 +5,7 @@ from aiogram.filters import CommandObject
 
 from golow_telegram import handlers
 from golow_telegram.api import LinkResult
+from golow_telegram.referrals import PendingReferrals, referral_code
 from golow_telegram.texts import TEXTS
 
 from .conftest import make_message
@@ -52,7 +53,7 @@ async def test_own_contact_links_account(settings):
     api.link.return_value = LinkResult("LinkedExisting", 2)
     msg = make_message(user_id=42, contact={"user_id": 42, "phone_number": "+251911222333"})
     await handlers.on_contact(msg, api, settings)
-    api.link.assert_awaited_once_with(42, "+251911222333", "Abebe", "Kebede", "abebe_k", "en")
+    api.link.assert_awaited_once_with(42, "+251911222333", "Abebe", "Kebede", "abebe_k", "en", referral_code=None)
     assert msg.answer.call_args_list[0].args[0] == TEXTS["am"]["linked_existing"]
 
 
@@ -74,3 +75,51 @@ async def test_link_outcomes_are_explained(settings, outcome, key):
     msg = make_message(user_id=7, contact={"user_id": 7, "phone_number": "0911999888"})
     await handlers.on_contact(msg, api, settings)
     assert msg.answer.call_args_list[0].args[0] == TEXTS["am"][key]
+
+
+# ─── Referral invites (t.me/<bot>?start=ref_CODE) ───────────────────────────
+
+
+def test_referral_code_parsing():
+    assert referral_code("ref_ab12cd3") == "AB12CD3"
+    assert referral_code("auction_11") is None
+    assert referral_code("ref_") is None
+    assert referral_code("ref_bad code!") is None
+    assert referral_code(None) is None
+
+
+def test_pending_referrals_expire_and_stay_bounded():
+    now = [0.0]
+    pending = PendingReferrals(max_entries=2, ttl_seconds=10, clock=lambda: now[0])
+    pending.remember(1, "AAAA1")
+    pending.remember(2, "BBBB2")
+    pending.remember(3, "CCCC3")  # the oldest (1) is dropped
+    assert len(pending) == 2 and pending.get(1) is None and pending.get(3) == "CCCC3"
+    now[0] = 11
+    assert pending.get(2) is None  # expired
+
+
+@pytest.mark.asyncio
+async def test_invite_link_is_remembered_and_sent_when_the_phone_is_shared(settings):
+    pending = PendingReferrals()
+    start = make_message(user_id=42)
+    await handlers.on_start(start, CommandObject(prefix="/", command="start", args="ref_ab12cd3"), settings, pending)
+    # The invite isn't a Mini App page: the Open button goes to the Mini App home.
+    assert buttons(start.answer.call_args_list[0])[0].web_app.url == "https://app.test/tg"
+
+    api = AsyncMock()
+    api.link.return_value = LinkResult("CreatedAccount", 9)
+    contact = make_message(user_id=42, contact={"user_id": 42, "phone_number": "+251911222333"})
+    await handlers.on_contact(contact, api, settings, None, pending)
+    api.link.assert_awaited_once_with(42, "+251911222333", "Abebe", "Kebede", "abebe_k", "en", referral_code="AB12CD3")
+    assert pending.get(42) is None  # used once, then forgotten
+
+
+@pytest.mark.asyncio
+async def test_failed_link_keeps_the_invite_for_a_retry(settings):
+    pending = PendingReferrals()
+    pending.remember(7, "AB12CD3")
+    api = AsyncMock()
+    api.link.return_value = LinkResult("error")
+    await handlers.on_contact(make_message(user_id=7, contact={"user_id": 7, "phone_number": "0911999888"}), api, settings, None, pending)
+    assert pending.get(7) == "AB12CD3"
