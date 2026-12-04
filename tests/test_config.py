@@ -52,3 +52,16 @@ def test_scene_links_last_30_days_on_dev_and_7_on_prod():
     assert Settings(**BASE, environment="prod", studio_scene_key_days=3).studio_scene_key_days == 3  # explicit wins
     with pytest.raises(ValidationError):
         Settings(**BASE, studio_scene_key_days=-1)
+
+
+def test_tutorial_link_must_be_youtube(monkeypatch):
+    import pytest
+    from golow_telegram.config import Settings
+
+    base = {"bot_token": "123:abc", "internal_key": "k" * 32}
+    assert Settings(**base).golow_tutorial_youtube_url == "https://youtu.be/ay50HplC3Uc"
+    assert Settings(**base, golow_tutorial_youtube_url="https://www.youtube.com/watch?v=ay50HplC3Uc").golow_tutorial_youtube_url
+    assert Settings(**base, golow_tutorial_youtube_url="").golow_tutorial_youtube_url == ""
+    for bad in ["http://youtu.be/x", "https://evil.example/youtu.be/x", "javascript:alert(1)"]:
+        with pytest.raises(ValueError):
+            Settings(**base, golow_tutorial_youtube_url=bad)
