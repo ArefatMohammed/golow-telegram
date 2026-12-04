@@ -5,6 +5,7 @@ still be set explicitly; an explicit value always wins over the preset.
 """
 
 import logging
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -63,6 +64,9 @@ class Settings(BaseSettings):
     #: The bot's @username without @, for t.me deep links (the studio's QR code).
     bot_username: str = ""
 
+    #: YouTube video showing new users how GOLOW works ("Watch tutorial" button). Empty hides the button.
+    golow_tutorial_youtube_url: str = "https://youtu.be/ay50HplC3Uc"
+
     #: Public HTTPS URL of /telegram/webhook. Unset: long polling (local development).
     webhook_url: str | None = None
     #: Telegram echoes this in X-Telegram-Bot-Api-Secret-Token on every webhook call.
@@ -91,6 +95,15 @@ class Settings(BaseSettings):
     def _env_alias(cls, v: str) -> str:
         v = str(v or "dev").strip().lower()
         return {"development": "dev", "production": "prod"}.get(v, v)
+
+    @field_validator("golow_tutorial_youtube_url")
+    @classmethod
+    def _tutorial_is_youtube(cls, v: str) -> str:
+        """Only an https YouTube link: the button is shown to every user, so a typo must not send them elsewhere."""
+        v = (v or "").strip()
+        if v and not re.match(r"^https://(www\.|m\.)?(youtube\.com|youtu\.be)/\S+$", v):
+            raise ValueError("GOLOW_TUTORIAL_YOUTUBE_URL must be an https://youtube.com/… or https://youtu.be/… link")
+        return v
 
     @field_validator("internal_key")
     @classmethod

@@ -1,4 +1,4 @@
-"""Chat handlers: /start (with deep links), phone sharing → account link, /help."""
+"""Chat handlers: /start (with deep links), phone sharing → account link, /help, /tutorial (how-to video)."""
 
 import logging
 
@@ -36,13 +36,22 @@ async def on_start(
         if pending_referrals is not None and message.from_user is not None:
             pending_referrals.remember(message.from_user.id, code)
         start = None  # not a Mini App page
-    await message.answer(TEXTS[lang]["welcome"], reply_markup=keyboards.open_app(settings.miniapp_url, lang, start))
+    await message.answer(TEXTS[lang]["welcome"], reply_markup=keyboards.open_app(settings.miniapp_url, lang, start, settings.golow_tutorial_youtube_url))
     await message.answer(TEXTS[lang]["share_prompt"], reply_markup=keyboards.share_phone(lang))
 
 
 async def on_help(message: Message, settings: Settings) -> None:
     lang = lang_of(message.from_user.language_code if message.from_user else None)
-    await message.answer(TEXTS[lang]["help"], reply_markup=keyboards.open_app(settings.miniapp_url, lang))
+    await message.answer(TEXTS[lang]["help"], reply_markup=keyboards.open_app(settings.miniapp_url, lang, tutorial_url=settings.golow_tutorial_youtube_url))
+
+
+async def on_tutorial(message: Message, settings: Settings) -> None:
+    """/tutorial: the how-to-use video (falls back to the help text if no video is configured)."""
+    lang = lang_of(message.from_user.language_code if message.from_user else None)
+    if not settings.golow_tutorial_youtube_url:
+        await on_help(message, settings)
+        return
+    await message.answer(TEXTS[lang]["tutorial"], reply_markup=keyboards.tutorial(settings.golow_tutorial_youtube_url, lang))
 
 
 async def on_contact(
@@ -73,14 +82,14 @@ async def on_contact(
         welcome_feed.push(result.user_id, display_name(user.first_name, user.last_name), "telegram")
     if result.outcome in ("LinkedExisting", "CreatedAccount", "AlreadyLinked"):
         await message.answer(reply, reply_markup=ReplyKeyboardRemove())
-        await message.answer(TEXTS[lang]["help"], reply_markup=keyboards.open_app(settings.miniapp_url, lang))
+        await message.answer(TEXTS[lang]["help"], reply_markup=keyboards.open_app(settings.miniapp_url, lang, tutorial_url=settings.golow_tutorial_youtube_url))
     else:
         await message.answer(reply)
 
 
 async def on_anything_else(message: Message, settings: Settings) -> None:
     lang = lang_of(message.from_user.language_code if message.from_user else None)
-    await message.answer(TEXTS[lang]["help"], reply_markup=keyboards.open_app(settings.miniapp_url, lang))
+    await message.answer(TEXTS[lang]["help"], reply_markup=keyboards.open_app(settings.miniapp_url, lang, tutorial_url=settings.golow_tutorial_youtube_url))
 
 
 def build_router() -> Router:
@@ -89,6 +98,7 @@ def build_router() -> Router:
     router = Router(name="golow")
     router.message.register(on_start, CommandStart())
     router.message.register(on_help, Command("help"))
+    router.message.register(on_tutorial, Command("tutorial"))
     router.message.register(on_contact, F.contact)
     router.message.register(on_anything_else)
     return router

@@ -17,7 +17,14 @@ def lang_of(language_code: str | None) -> Lang:
 
 TEXTS: dict[Lang, dict[str, str]] = {
     "en": {
-        "welcome": "Welcome to <b>GOLOW</b>! 🎯\nWin auctions with the lowest unique bid, without leaving Telegram.\n\nTap <b>Open GOLOW</b> to start.",
+        "welcome": (
+            "Welcome to <b>GOLOW</b>! 🎯\nWin auctions with the lowest unique bid, without leaving Telegram.\n\n"
+            "<b>How it works</b>\n1️⃣ Pick an auction\n2️⃣ Enter a low bid that nobody else has placed\n"
+            "3️⃣ Pay the bid fee and follow your bid\n\n"
+            "Tap <b>Open GOLOW</b> to start. New here? Tap <b>📺 Watch tutorial</b>."
+        ),
+        "tutorial_button": "📺 Watch tutorial",
+        "tutorial": "📺 Watch this short video to see how GOLOW works, step by step.",
         "share_prompt": "First time only: share your phone number to connect your GOLOW account. It's how we keep your bids and wins safe.",
         "share_button": "📱 Share my phone number",
         "open_button": "🎯 Open GOLOW",
@@ -31,7 +38,14 @@ TEXTS: dict[Lang, dict[str, str]] = {
         "help": "GOLOW is an auction where the <b>lowest unique bid</b> wins.\nTap <b>Open GOLOW</b>, pick an auction, place your bid and pay the bid fee.",
     },
     "am": {
-        "welcome": "እንኳን ወደ <b>GOLOW</b> በደህና መጡ! 🎯\nበዝቅተኛ ብቸኛ ዋጋ ጨረታዎችን ያሸንፉ፤ ከቴሌግራም ሳይወጡ።\n\nለመጀመር <b>GOLOW ክፈት</b> የሚለውን ይንኩ።",
+        "welcome": (
+            "እንኳን ወደ <b>GOLOW</b> በደህና መጡ! 🎯\nበዝቅተኛ ብቸኛ ዋጋ ጨረታዎችን ያሸንፉ፤ ከቴሌግራም ሳይወጡ።\n\n"
+            "<b>እንዴት ይሠራል?</b>\n1️⃣ ጨረታ ይምረጡ\n2️⃣ ዝቅተኛ እና ሌላ ሰው ያላቀረበውን ዋጋ ያስገቡ\n"
+            "3️⃣ የጨረታ ክፍያውን ይክፈሉና ዋጋዎን ይከታተሉ\n\n"
+            "ለመጀመር <b>GOLOW ክፈት</b> የሚለውን ይንኩ። አዲስ ነዎት? <b>📺 እንዴት መጠቀም እንደሚቻል ይመልከቱ</b> የሚለውን ይንኩ።"
+        ),
+        "tutorial_button": "📺 እንዴት መጠቀም እንደሚቻል ይመልከቱ",
+        "tutorial": "📺 GOLOWን እንዴት መጠቀም እንደሚቻል በዚህ አጭር ቪዲዮ ደረጃ በደረጃ ይመልከቱ።",
         "share_prompt": "ለመጀመሪያ ጊዜ ብቻ፦ የGOLOW መለያዎን ለማገናኘት ስልክ ቁጥርዎን ያጋሩ። ዋጋዎችዎና ሽልማቶችዎ በዚህ ይጠበቃሉ።",
         "share_button": "📱 ስልክ ቁጥሬን አጋራ",
         "open_button": "🎯 GOLOW ክፈት",

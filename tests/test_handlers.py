@@ -123,3 +123,47 @@ async def test_failed_link_keeps_the_invite_for_a_retry(settings):
     api.link.return_value = LinkResult("error")
     await handlers.on_contact(make_message(user_id=7, contact={"user_id": 7, "phone_number": "0911999888"}), api, settings, None, pending)
     assert pending.get(7) == "AB12CD3"
+
+
+# --- Tutorial video ------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_start_offers_the_tutorial_video_under_open(settings):
+    msg = make_message()
+    await handlers.on_start(msg, CommandObject(prefix="/", command="start", args=None), settings)
+    open_btn, tutorial_btn = buttons(msg.answer.call_args_list[0])
+    assert open_btn.web_app.url == "https://app.test/tg"
+    assert tutorial_btn.url == settings.golow_tutorial_youtube_url
+    assert tutorial_btn.text == TEXTS["am"]["tutorial_button"]
+
+
+@pytest.mark.asyncio
+async def test_referral_start_keeps_attribution_and_shows_the_tutorial(settings):
+    pending = PendingReferrals()
+    msg = make_message()
+    await handlers.on_start(msg, CommandObject(prefix="/", command="start", args="ref_ab12cd3"), settings, pending)
+    open_btn, tutorial_btn = buttons(msg.answer.call_args_list[0])
+    assert open_btn.web_app.url == "https://app.test/tg"  # a referral code is not a Mini App page
+    assert tutorial_btn.url == settings.golow_tutorial_youtube_url
+    assert pending.get(msg.from_user.id) == referral_code("ref_ab12cd3")  # attribution kept for the phone-share step
+
+
+@pytest.mark.asyncio
+async def test_tutorial_command_sends_the_video_link(settings):
+    msg = make_message()
+    await handlers.on_tutorial(msg, settings)
+    (call,) = msg.answer.call_args_list
+    assert call.args[0] == TEXTS["am"]["tutorial"]
+    assert buttons(call)[0].url == settings.golow_tutorial_youtube_url
+
+
+@pytest.mark.asyncio
+async def test_no_tutorial_configured_hides_the_button(settings):
+    settings.golow_tutorial_youtube_url = ""
+    msg = make_message()
+    await handlers.on_start(msg, CommandObject(prefix="/", command="start", args=None), settings)
+    assert len(buttons(msg.answer.call_args_list[0])) == 1
+    msg2 = make_message()
+    await handlers.on_tutorial(msg2, settings)
+    assert msg2.answer.call_args_list[0].args[0] == TEXTS["am"]["help"]
