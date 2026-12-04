@@ -38,6 +38,8 @@ async def setup_bot_profile(bot: Bot, settings: Settings) -> None:
     """Commands and the chat's menu button, which opens the Mini App."""
     # Amharic for everyone (the bot speaks Amharic first). The old English default and "am" lists are replaced.
     commands = [BotCommand(command="start", description="GOLOW ክፈት"), BotCommand(command="help", description="GOLOW እንዴት ይሠራል")]
+    if settings.golow_tutorial_youtube_url:
+        commands.append(BotCommand(command="tutorial", description="📺 የአጠቃቀም ቪዲዮ"))
     await bot.set_my_commands(commands)
     await bot.set_my_commands(commands, language_code="am")
     await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="GOLOW", web_app=WebAppInfo(url=settings.miniapp_url)))

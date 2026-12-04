@@ -39,6 +39,7 @@ See [.env.example](.env.example). **`ENVIRONMENT=dev|prod` picks every GOLOW add
 | `WEBHOOK_SECRET` | Random secret that Telegram sends back on every webhook call |
 | `STUDIO_SECRET` | Signs Live Studio sessions and scene links, at least 32 characters, different per environment. Empty: studio off |
 | `STUDIO_SESSION_HOURS` / `STUDIO_SCENE_KEY_DAYS` | Panel session length (12 h) and scene link lifetime (days; default 30 on dev, **7 on prod**) |
+| `GOLOW_TUTORIAL_YOUTUBE_URL` | How-to-use video behind the "📺 Watch tutorial" button (under Open GOLOW on /start, /help and after linking) and `/tutorial`. Default `https://youtu.be/ay50HplC3Uc`; empty hides it; only https YouTube links are accepted. The website's Mini App reads the same variable. |
 | `GOLOW_API_URL`, `MINIAPP_URL`, `WEBSITE_URL`, `BOT_USERNAME`, `STUDIO_HOST` | Overrides of the preset (normally left out) |
 
 ## GOLOW Live Studio
