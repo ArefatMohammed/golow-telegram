@@ -12,6 +12,13 @@
 <body>
 <div class="stage" id="stage">
   <div class="bg" id="bg"></div>
+  <!-- Product showcase: the prize photo, big, floating or spinning. Movable and resizable (drag it in the panel preview). -->
+  <div class="place showcase hidden" id="showcase">
+    <div class="halo"></div>
+    <div class="spin" id="scSpin"><img class="front" id="scImg" alt=""><img class="back" id="scBack" alt=""></div>
+    <div class="floor"></div>
+    <i class="handle" title="Drag to resize"></i>
+  </div>
   <div class="card glass hidden" id="card">
     <span class="live"><i></i>LIVE</span>
     <img class="thumb hidden" id="thumb" alt="">
@@ -26,6 +33,9 @@
   <div class="panel glass rules hidden" id="rules"></div>
   <div class="panel glass message hidden" id="message"></div>
   <div class="panel glass winnerp hidden" id="winner"></div>
+
+  <!-- Free QR code: anywhere on the canvas, any size. -->
+  <div class="place qrfree hidden" id="qrFree"><img id="qrImg" alt=""><div class="cap" id="qrCap"></div><i class="handle" title="Drag to resize"></i></div>
 
   <div class="toasts" id="toasts"></div>
   <div class="cta hidden" id="cta"></div>

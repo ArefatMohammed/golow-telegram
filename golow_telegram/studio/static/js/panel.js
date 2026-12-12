@@ -194,6 +194,59 @@
   $("musicVol").addEventListener("change", function () { sendMusic("Music volume " + Math.round(this.value * 100) + "%"); });
   setTimeout(function () { sendMusic(); }, 700);
 
+  // Product showcase and free QR code: placeable on the canvas (the preview can drag them too).
+  var P0 = P.all[platform], portraitCanvas = P0.h > P0.w;
+  var PLACE_DEFAULT = {
+    showcase: { show: false, motion: "float", frame: "card", x: 50, y: portraitCanvas ? 50 : 55, size: portraitCanvas ? 640 : 560, gallery: true },
+    qrfree: { show: false, x: portraitCanvas ? 80 : 88, y: portraitCanvas ? 60 : 62, size: portraitCanvas ? 240 : 220, caption: true }
+  };
+  var placed = {};
+  ["showcase", "qrfree"].forEach(function (k) {
+    placed[k] = Object.assign({}, PLACE_DEFAULT[k]);
+    try { Object.assign(placed[k], JSON.parse(G.lsGet("golow." + k) || "{}") || {}); } catch (e) { /* defaults */ }
+  });
+  var SL = { scSize: ["showcase", "size", "px"], scX: ["showcase", "x", "%"], scY: ["showcase", "y", "%"], qrSize: ["qrfree", "size", "px"], qrX: ["qrfree", "x", "%"], qrY: ["qrfree", "y", "%"] };
+  function renderPlaceControls() {
+    setOn("scShow", !!placed.showcase.show); setOn("qrShow", !!placed.qrfree.show);
+    setOn("scGallery", placed.showcase.gallery !== false); setOn("qrCaption", placed.qrfree.caption !== false);
+    $("scMotion").value = placed.showcase.motion; $("scFrame").value = placed.showcase.frame;
+    Object.keys(SL).forEach(function (id) { var s = SL[id], v = placed[s[0]][s[1]]; $(id).value = v; $(id + "V").textContent = Math.round(v) + s[2]; });
+  }
+  function sendPlace(kind, what) {
+    G.lsSet("golow." + kind, JSON.stringify(placed[kind]));
+    Bus.send(kind, placed[kind]);
+    if (what) log("show", what);
+  }
+  function changePlace(kind, patch, what) { Object.assign(placed[kind], patch); renderPlaceControls(); sendPlace(kind, what); }
+  $("scShow").addEventListener("click", function () { changePlace("showcase", { show: !placed.showcase.show }, "Product showcase " + (placed.showcase.show ? "hidden" : "shown")); });
+  $("qrShow").addEventListener("click", function () {
+    if (!cfg.botUsername) return log("error", "Free QR code needs BOT_USERNAME on the server");
+    changePlace("qrfree", { show: !placed.qrfree.show }, "Free QR code " + (placed.qrfree.show ? "hidden" : "shown"));
+  });
+  $("scGallery").addEventListener("click", function () { changePlace("showcase", { gallery: !(placed.showcase.gallery !== false) }); });
+  $("qrCaption").addEventListener("click", function () { changePlace("qrfree", { caption: !(placed.qrfree.caption !== false) }); });
+  $("scMotion").addEventListener("change", function () { changePlace("showcase", { motion: this.value }, "Product motion: " + this.options[this.selectedIndex].text); });
+  $("scFrame").addEventListener("change", function () { changePlace("showcase", { frame: this.value }, "Product frame: " + this.options[this.selectedIndex].text); });
+  Object.keys(SL).forEach(function (id) {
+    $(id).addEventListener("input", function () { var s = SL[id], patch = {}; patch[s[1]] = Number(this.value); changePlace(s[0], patch); });
+  });
+  $("qrPresets").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-xy]"); if (!b) return;
+    var xy = b.getAttribute("data-xy").split(",").map(Number);
+    if (!portraitCanvas && xy[1] > 50) xy[1] = 66;
+    changePlace("qrfree", { x: xy[0], y: xy[1], show: true }, "QR code: " + b.textContent.toLowerCase());
+  });
+  $("placeReset").addEventListener("click", function () {
+    ["showcase", "qrfree"].forEach(function (k) { var d = PLACE_DEFAULT[k]; changePlace(k, { x: d.x, y: d.y, size: d.size }); });
+    log("show", "Showcase and QR code back to their default places");
+  });
+  // Dragged in the preview: follow it here.
+  Bus.on("showcase", function (d) { Object.assign(placed.showcase, d); renderPlaceControls(); });
+  Bus.on("qrfree", function (d) { Object.assign(placed.qrfree, d); renderPlaceControls(); });
+  if (!cfg.botUsername) { $("qrShow").disabled = true; $("qrShow").title = "Set BOT_USERNAME on the server"; }
+  renderPlaceControls();
+  setTimeout(function () { sendPlace("showcase"); sendPlace("qrfree"); }, 800);
+
   $("ctaSet").addEventListener("click", function () { if (!toggles.cta) { toggles.cta = true; setOn("tCta", true); } sendCta(); log("show", "Banner: " + $("ctaText").value); });
   $("bHype").addEventListener("click", function () { Bus.send("hype", { seconds: 10 }); log("show", "Hype countdown"); });
   $("bTest").addEventListener("click", function () { Bus.send("testbid", {}); log("show", "Test bid alert"); });

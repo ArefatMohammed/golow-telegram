@@ -144,6 +144,52 @@
       </div>
     </section>
 
+    <section class="card" id="placeCard">
+      <h2><svg class="ic"><use href="#i-sliders"/></svg>Product showcase &amp; QR code <span class="hint">drag them in the Preview; the corner dot resizes</span></h2>
+      <div class="switches">
+        <button type="button" class="sw" role="switch" aria-checked="false" id="scShow"><span class="knob"></span>Product showcase</button>
+        <button type="button" class="sw" role="switch" aria-checked="false" id="qrShow"><span class="knob"></span>Free QR code</button>
+      </div>
+      <div class="grid2">
+        <div><label for="scMotion">Product motion</label>
+          <select id="scMotion">
+            <option value="float">Floating</option>
+            <option value="spin">Rotating (3D turntable)</option>
+            <option value="swing">Swinging</option>
+            <option value="orbit">Floating + turning</option>
+            <option value="pulse">Pulsing</option>
+            <option value="still">Still</option>
+          </select></div>
+        <div><label for="scFrame">Photo frame</label>
+          <select id="scFrame">
+            <option value="card">White card</option>
+            <option value="circle">Gold circle</option>
+            <option value="glow">Gold glow</option>
+            <option value="none">None (cut-out photos)</option>
+          </select></div>
+      </div>
+      <div class="sliders">
+        <label>Product size <output id="scSizeV"></output><input type="range" id="scSize" min="160" max="1400" step="10"></label>
+        <label>Product left ↔ right <output id="scXV"></output><input type="range" id="scX" min="0" max="100" step="0.5"></label>
+        <label>Product top ↕ bottom <output id="scYV"></output><input type="range" id="scY" min="0" max="100" step="0.5"></label>
+        <label>QR size <output id="qrSizeV"></output><input type="range" id="qrSize" min="80" max="800" step="10"></label>
+        <label>QR left ↔ right <output id="qrXV"></output><input type="range" id="qrX" min="0" max="100" step="0.5"></label>
+        <label>QR top ↕ bottom <output id="qrYV"></output><input type="range" id="qrY" min="0" max="100" step="0.5"></label>
+      </div>
+      <div class="switches">
+        <button type="button" class="sw on" role="switch" aria-checked="true" id="scGallery"><span class="knob"></span>Cycle product photos</button>
+        <button type="button" class="sw on" role="switch" aria-checked="true" id="qrCaption"><span class="knob"></span>QR caption</button>
+      </div>
+      <label>Put the QR code</label>
+      <div class="btns" id="qrPresets">
+        <button type="button" data-xy="18,22">Top left</button><button type="button" data-xy="82,22">Top right</button>
+        <button type="button" data-xy="18,62">Bottom left</button><button type="button" data-xy="80,60">Bottom right</button>
+        <button type="button" data-xy="50,50">Centre</button>
+      </div>
+      <div class="btns"><button type="button" id="placeReset">Reset positions</button></div>
+      <p class="muted small">The QR code opens this auction in the GOLOW bot. The showcase uses the on-air auction's photos.</p>
+    </section>
+
     <section class="card">
       <h2><svg class="ic"><use href="#i-msg"/></svg>Message</h2>
       <textarea id="msg" placeholder="Line 1: big (Amharic)&#10;Line 2: small (English)"></textarea>

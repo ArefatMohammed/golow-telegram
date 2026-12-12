@@ -275,3 +275,55 @@ body.checker { background: repeating-conic-gradient(#2a2a33 0 25%, #1c1c22 0 50%
 .bg .sweep { inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .10) 48%, transparent 60%); background-size: 300% 100%; animation: sweeplight 9s linear infinite; mix-blend-mode: screen; }
 @keyframes drift { from { transform: scale(1.04) translate(-1%, 0); } to { transform: scale(1.1) translate(1%, -1%); } }
 @keyframes sweeplight { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+
+/* ======================================================================================================
+ * Placeable items (product showcase, free QR code): centred on --x/--y (percent of the canvas), --size wide.
+ * In the panel preview they can be dragged (and resized with the corner dot); OBS follows live.
+ * ====================================================================================================== */
+.place { position: absolute; left: var(--x, 50%); top: var(--y, 50%); width: var(--size, 300px); translate: -50% -50%; }
+.place .handle { display: none; }
+body.editing .place { cursor: grab; outline: 3px dashed rgba(255, 255, 255, .55); outline-offset: 10px; }
+body.editing .place.dragging { cursor: grabbing; outline-color: var(--gold); }
+body.editing .place .handle { display: block; position: absolute; right: -26px; bottom: -26px; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--gold); border: 5px solid #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); cursor: nwse-resize; z-index: 3; }
+
+/* ---------- product showcase ---------- */
+.showcase { pointer-events: auto; }
+.showcase .spin { position: relative; transform-style: preserve-3d; }
+.showcase img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; backface-visibility: hidden; transition: opacity .8s; }
+.showcase img.back { position: absolute; inset: 0; height: 100%; object-fit: cover; transform: rotateY(180deg) scaleX(-1); }
+.showcase img.fade { opacity: 0; }
+.showcase .halo { position: absolute; inset: -18%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 200, 60, .55) 0%, rgba(255, 140, 0, .22) 38%, transparent 68%); animation: halo 4s ease-in-out infinite; }
+.showcase .floor { position: absolute; left: 15%; right: 15%; bottom: -14%; height: 9%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, .55), transparent 70%); filter: blur(4px); }
+/* frames */
+.showcase.f-card img { border-radius: 36px; background: #fff; box-shadow: 0 30px 70px rgba(0, 0, 0, .55), 0 0 0 6px rgba(255, 255, 255, .9); }
+.showcase.f-circle .spin { aspect-ratio: 1; }
+.showcase.f-circle img { height: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 8px var(--gold), 0 30px 70px rgba(0, 0, 0, .55); }
+.showcase.f-none img { filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .55)); }
+.showcase.f-glow img { border-radius: 30px; box-shadow: 0 0 0 4px var(--gold), 0 0 50px rgba(255, 184, 0, .85), 0 0 120px rgba(255, 106, 0, .55); }
+/* motions */
+.showcase.m-float .spin { animation: scfloat 4.2s ease-in-out infinite; }
+.showcase.m-float .floor { animation: scfloor 4.2s ease-in-out infinite; }
+.showcase.m-spin { perspective: 1600px; }
+.showcase.m-spin .spin { animation: scspin 9s linear infinite; }
+.showcase.m-swing { perspective: 1400px; }
+.showcase.m-swing .spin { animation: scswing 5s ease-in-out infinite; }
+.showcase.m-pulse .spin { animation: scpulse 2.4s ease-in-out infinite; }
+.showcase.m-orbit .spin { animation: scfloat 4.2s ease-in-out infinite, scturn 14s linear infinite; }
+.showcase:not(.m-spin):not(.m-swing) img.back { display: none; }
+@keyframes scfloat { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6%) rotate(1.5deg); } }
+@keyframes scfloor { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.75); opacity: .55; } }
+@keyframes scspin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+@keyframes scswing { 0%, 100% { transform: rotateY(-28deg) rotateZ(-2deg); } 50% { transform: rotateY(28deg) rotateZ(2deg); } }
+@keyframes scpulse { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.06); filter: brightness(1.12); } }
+@keyframes scturn { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes halo { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+
+/* ---------- free QR code ---------- */
+.qrfree { pointer-events: auto; padding: 3.5%; background: #fff; border-radius: 9%; box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 5px var(--gold); box-sizing: border-box; }
+.qrfree img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.qrfree .cap { margin-top: 4%; text-align: center; color: var(--ink); font-weight: 900; font-size: calc(var(--size, 300px) * .085); line-height: 1.15; }
+.qrfree .cap small { display: block; font-weight: 700; font-size: .72em; color: rgba(11, 11, 15, .7); }
+.qrfree.nocap .cap { display: none; }

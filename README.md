@@ -137,6 +137,19 @@ and `?bg=` in the overlay link:
   live in the browser (no files, nothing to license), plays inside the overlay so OBS captures it, gets quieter
   while the AI host talks, and only one overlay per OBS plays it. `?music=off` silences a source.
 
+### Product showcase and QR code
+
+The **Product showcase & QR code** card puts two things anywhere on the canvas, at any size:
+
+- **Product showcase**: the on-air auction's photo, big in the main space, *floating*, *rotating* (3D turntable),
+  *swinging*, *floating + turning*, *pulsing* or still, in a white card, gold circle, gold glow or no frame (for
+  cut-out product photos). With several photos it cycles through them every 6 s.
+- **Free QR code**: the bid QR code (opens this auction in the GOLOW bot) on its own, with an optional caption.
+  The QR code on the bid-now banner still works as before.
+
+Drag either one in the panel's **Preview** to move it, and drag its gold corner dot to resize it; OBS follows live.
+The sliders do the same precisely, and the QR code has quick positions (corners, centre).
+
 ## Run
 
 ```bash
