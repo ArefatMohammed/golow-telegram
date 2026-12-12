@@ -24,8 +24,9 @@ from pydantic import BaseModel, Field
 
 from ..api import GolowApi
 from ..config import Settings
+from .characters import CHARACTERS
 from .feed import NewUserFeed
-from .host import HostBrain, HostVoice, Moment
+from .host import HostBrain, HostVoice, Moment, display_name
 from .qr import qr_svg
 from .tokens import sign, verify
 
@@ -255,7 +256,10 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed, brain: Ho
             "botUsername": settings.bot_username,
             "websiteUrl": settings.website_url,
             "user": {"name": session.get("name")} if session else None,
-            "host": {"name": settings.host_name, "language": settings.host_language, "brain": brain.label, "voices": voice.providers},
+            "host": {
+                "character": settings.host_character, "language": settings.host_language, "brain": brain.label, "voices": voice.providers,
+                "characters": [c.public(display_name(settings, c)) for c in CHARACTERS.values()],
+            },
         }
         body = "window.GOLOW_STUDIO = " + json.dumps(config).replace("<", "\\u003c") + ";\n"
         return Response(body, media_type="application/javascript", headers={"Cache-Control": "no-store"})
@@ -292,7 +296,7 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed, brain: Ho
         if not line_calls.allow(who):
             return JSONResponse({"error": "Too many host lines this minute."}, status_code=429)
         try:
-            moment = Moment.parse(body, settings.host_language)
+            moment = Moment.parse(body, settings.host_language, settings.host_character)
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
         return JSONResponse(await brain.line(moment), headers={"Cache-Control": "no-store"})
@@ -308,7 +312,8 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed, brain: Ho
             return JSONResponse({"error": "no text"}, status_code=400)
         if not voice_calls.allow(who):
             return JSONResponse({"error": "Too many voice clips this minute."}, status_code=429)
-        return JSONResponse(await voice.speak(text), headers={"Cache-Control": "no-store"})
+        cid = body.get("character") if isinstance(body.get("character"), str) else None
+        return JSONResponse(await voice.speak(text, cid), headers={"Cache-Control": "no-store"})
 
     @router.get("/api/{path:path}")
     async def proxy(path: str, request: Request) -> Response:
@@ -351,6 +356,7 @@ def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed, br
     brain = brain or HostBrain(settings)
     voice = voice or HostVoice(settings)
     app.state.host_voice = voice  # closed on shutdown
+    app.state.host_brain = brain
     app.include_router(build_router(settings, api, feed, brain, voice))
     for folder in ("js", "css", "sounds", "img"):
         (STATIC / folder).mkdir(exist_ok=True)

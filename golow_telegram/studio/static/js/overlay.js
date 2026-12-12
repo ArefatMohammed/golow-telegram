@@ -331,13 +331,49 @@
   Bus.on("welcome", function (d) { welcome.on = !!d.on; G.lsSet("golow.welcome", welcome.on ? null : "0"); if (!welcome.on) welcome.queue = []; heartbeat(); });
   Bus.on("testwelcome", function () { if (!welcome.on) return; welcome.queue.push({ name: "Abebe K.", source: "test" }); nextWelcome(); });
 
+  // ---------- look: product card template and background overlay ----------
+  var CARDS = ["classic", "spotlight", "minimal", "ticket", "neon"];
+  var BGS = ["none", "vignette", "frame", "tibeb", "bokeh", "studio"];
+  var look = { card: "classic", bg: "none" };
+  try { Object.assign(look, JSON.parse(G.lsGet("golow.look") || "{}") || {}); } catch (e) { /* defaults */ }
+  // A scene link can pin its own look (e.g. a second scene with the studio background): ?card= &bg=
+  var pinned = { card: CARDS.indexOf(params.get("card")) >= 0, bg: BGS.indexOf(params.get("bg")) >= 0 };
+  if (pinned.card) look.card = params.get("card");
+  if (pinned.bg) look.bg = params.get("bg");
+
+  function applyLook() {
+    var card = $("card");
+    CARDS.forEach(function (c) { card.classList.toggle("tpl-" + c, c === look.card); });
+    var bg = $("bg"), kind = BGS.indexOf(look.bg) >= 0 ? look.bg : "none";
+    bg.className = "bg " + kind;
+    var html = "";
+    if (kind === "frame") html = '<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>';
+    else if (kind === "tibeb") html = '<i class="band top"></i><i class="band bottom"></i><i class="side l"></i><i class="side r"></i>';
+    else if (kind === "studio") html = '<i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><i class="floor"></i><i class="logo">GOLOW</i>';
+    else if (kind === "bokeh") {
+      // Fixed pseudo-random layout, so every source looks the same and nothing jumps on a re-render.
+      for (var i = 0; i < 26; i++) {
+        var size = 30 + (i * 37) % 110, left = (i * 53) % 100, top = 35 + (i * 29) % 65, dur = 9 + (i * 7) % 11, delay = -((i * 13) % 17);
+        html += '<i style="width:' + size + "px;height:" + size + "px;left:" + left + "%;top:" + top + "%;animation-duration:" + dur + "s;animation-delay:" + delay + 's"></i>';
+      }
+    }
+    bg.innerHTML = html;
+  }
+  applyLook();
+  Bus.on("look", function (d) {
+    if (!pinned.card && CARDS.indexOf(d.card) >= 0) look.card = d.card;
+    if (!pinned.bg && BGS.indexOf(d.bg) >= 0) look.bg = d.bg;
+    G.lsSet("golow.look", JSON.stringify({ card: look.card, bg: look.bg }));
+    applyLook(); heartbeat();
+  });
+
   // ---------- heartbeat ----------
   function heartbeat() {
     var a = state.a;
     Bus.send("state", {
       auctionId: state.id, title: a ? a.title : null, count: state.count, target: state.target,
       status: a ? a.status : null, endsAt: a ? a.endsAt : null, rate: rate.count(), done: state.done, cardOn: state.cardOn,
-      welcomeOn: welcome.on, welcomeStatus: welcome.status
+      welcomeOn: welcome.on, welcomeStatus: welcome.status, look: look
     });
   }
   setInterval(heartbeat, 3000);

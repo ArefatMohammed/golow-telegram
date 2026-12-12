@@ -53,3 +53,7 @@ body.nocaptions #caption { display: none; }
 #unlock { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.6); color: #fff; font: 600 28px system-ui; cursor: pointer; z-index: 9; text-align: center; white-space: pre-line; }
 #unlock.show { display: grid; }
 #status { position: fixed; top: 8px; right: 10px; font: 14px system-ui; color: #fff8; }
+
+/* Drawn characters (js/host-characters.js): the robot's antenna light pulses. */
+#avatar .antenna { animation: antenna 1.6s ease-in-out infinite; }
+@keyframes antenna { 50% { opacity: .45; } }

@@ -40,10 +40,11 @@ See [.env.example](.env.example). **`ENVIRONMENT=dev|prod` picks every GOLOW add
 | `STUDIO_SECRET` | Signs Live Studio sessions and scene links, at least 32 characters, different per environment. Empty: studio off |
 | `STUDIO_SESSION_HOURS` / `STUDIO_SCENE_KEY_DAYS` | Panel session length (12 h) and scene link lifetime (days; default 30 on dev, **7 on prod**) |
 | `GOLOW_TUTORIAL_YOUTUBE_URL` | How-to-use video behind the "📺 Watch tutorial" button (under Open GOLOW on /start, /help and after linking) and `/tutorial`. Default `https://youtu.be/ay50HplC3Uc`; empty hides it; only https YouTube links are accepted. The website's Mini App reads the same variable. |
-| `ANTHROPIC_API_KEY` | AI host: Claude writes its lines (`HOST_CLAUDE_MODEL`, default `claude-opus-5-5`; `HOST_CLAUDE_EFFORT`, default `low`). Empty: built-in template lines |
-| `HOST_NAME`, `HOST_LANGUAGE` | AI host's name (`Selam`) and language: `am` (default), `en` or `mix` |
+| `HOST_BRAIN` | Who writes the AI host's lines: `claude`, `addis` (Addis AI, no Claude needed) or `templates`. Empty: Claude if its key is set, else Addis AI, else templates. A failed call tries the other AI, then the templates |
+| `ANTHROPIC_API_KEY` | Claude for the AI host's lines (`HOST_CLAUDE_MODEL`, default `claude-opus-5-5`; `HOST_CLAUDE_EFFORT`, default `low`) |
+| `HOST_CHARACTER`, `HOST_NAME`, `HOST_LANGUAGE` | Character on stream at start: `selam` (default), `abel`, `hana` or `golo`; `HOST_NAME` renames it; language `am` (default), `en` or `mix` |
 | `HOST_TTS_AMHARIC`, `HOST_TTS_ENGLISH` | AI host voice: `addis`, `azure` or `browser`. Empty: the first provider with a key, else `browser` |
-| `ADDIS_API_KEY`, `ADDIS_VOICE_ID` | Addis AI voice (Amharic) |
+| `ADDIS_API_KEY`, `ADDIS_VOICE_ID`, `ADDIS_TEMPERATURE` | Addis AI: the Amharic voice and, with `HOST_BRAIN=addis` or no Claude key, the lines (Addis-፩-አሌፍ). `ADDIS_VOICE_ID` overrides every character's own voice |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_VOICE_AM`, `AZURE_VOICE_EN` | Azure Speech voices (Amharic and English) |
 | `HOST_CALLS_PER_MINUTE` | AI host lines and voice clips allowed per admin per minute (30 each) |
 | `GOLOW_API_URL`, `MINIAPP_URL`, `WEBSITE_URL`, `BOT_USERNAME`, `STUDIO_HOST` | Overrides of the preset (normally left out) |
@@ -90,17 +91,22 @@ An AI co-host for the stream, `/host.html` (an OBS Browser Source like the other
 photoreal, AI-generated presenter (not a real person; `?look=cartoon` for the drawn one) who talks about the on-air
 auction with lip sync and word-by-word captions.
 
+- **Characters** (`studio/characters.py`, picker in the AI host card, switches live; `?character=` pins one source):
+  *Selam* (the AI photo), *Abel* (presenter in a suit), *Hana* (glasses, natural hair) and *GOLO* (gold robot mascot).
+  Each has its own personality line in the prompt, Addis AI and Azure voices, browser-voice pitch and caption colour.
+  All are invented; none depicts a real person.
+
 - **What she says**: a line when the auction starts, as bids come in (at most every 25 s), at 30/10/5/2/1 min and 30/10 s
   left (time-based auctions), at 10 bids left (break-even auctions), when bidding closes, the result (winner and
   amount only after finalization, as the API reveals them), a cancellation, and a short tip when nothing has been said
-  for 35 s. Lines come from Claude when `ANTHROPIC_API_KEY` is set (persona and rules in `studio/host_texts.py`),
-  otherwise, or when a call fails, from Amharic/English templates in the same file.
+  for 35 s. Lines come from Claude or Addis AI (`HOST_BRAIN`; persona and rules in `studio/host_texts.py`), and from
+  Amharic/English templates in the same file when no AI key is set or every AI call fails, so the host never goes silent.
 - **Viewer comments**: there's no official TikTok chat API, so the host copies a comment from the live chat into the
   **AI host** card: *Answer now*, or *Answer when free* (questions first, one reply every 12 s at most). *Thank for
   gift/follow* thanks a viewer. Links and phone numbers are never read out, and comments reach Claude as quoted data.
 - **Control** (AI host card): *AI host talks* (off until switched on, remembered in that browser), *Answer comments*,
   *Talk in quiet moments*, *Approve each line* (lines wait for **Approve**/**Drop**), Pause, Skip, **Emergency stop**,
-  and *Say exactly* / *In her words (AI)* for the host's own lines.
+  and *Say exactly* / *In the host's words (AI)* for the host's own lines.
 - **Voice**: Addis AI (Amharic) or Azure Speech (Amharic and English), made on the server and played inside the source,
   so OBS captures it with *Control audio via OBS*. Without a voice key the browser's own voice is used, which OBS can't
   capture (and Windows rarely has an Amharic one): captions still show.
@@ -111,6 +117,17 @@ auction with lip sync and word-by-word captions.
   amounts of a live auction never reach the prompt). Calls need a panel session or scene key and are limited to
   `HOST_CALLS_PER_MINUTE` per admin. If two AI host sources are open in the same OBS, only the first one speaks.
 - A native speaker should review the Amharic templates before going live, like the rest of the studio's Amharic.
+
+### Overlay looks
+
+The overlay's look is picked in **On stream** (kept in that browser, applied live) or pinned per OBS source with `?card=`
+and `?bg=` in the overlay link:
+
+- **Product card** (`?card=`): `classic` (glass card), `spotlight` (big product photo), `minimal` (slim strip),
+  `ticket` (gold price tag) or `neon` (night).
+- **Background** (`?bg=`): `none` (camera only), `vignette` (darker edges, easier to read), `frame` (gold frame),
+  `tibeb` (Ethiopian woven border), `bokeh` (floating gold lights) or `studio` (an opaque studio set for streams
+  without a camera: it covers the camera).
 
 ## Run
 

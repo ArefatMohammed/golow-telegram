@@ -166,6 +166,20 @@
   });
   if (!cfg.botUsername) { $("tQr").disabled = true; $("tQr").title = "Set BOT_USERNAME on the server"; }
 
+  // Product card template and background overlay (kept in this browser; the overlay remembers them too).
+  var look = { card: "classic", bg: "none" };
+  try { Object.assign(look, JSON.parse(G.lsGet("golow.look") || "{}") || {}); } catch (e) { /* defaults */ }
+  $("lookCard").value = look.card; $("lookBg").value = look.bg;
+  function sendLook(what) {
+    look = { card: $("lookCard").value, bg: $("lookBg").value };
+    G.lsSet("golow.look", JSON.stringify(look));
+    Bus.send("look", look);
+    if (what) log("show", what);
+  }
+  $("lookCard").addEventListener("change", function () { sendLook("Product card: " + this.options[this.selectedIndex].text); });
+  $("lookBg").addEventListener("change", function () { sendLook("Background: " + this.options[this.selectedIndex].text + (this.value === "studio" ? " (covers the camera)" : "")); });
+  setTimeout(function () { sendLook(); }, 600);
+
   $("ctaSet").addEventListener("click", function () { if (!toggles.cta) { toggles.cta = true; setOn("tCta", true); } sendCta(); log("show", "Banner: " + $("ctaText").value); });
   $("bHype").addEventListener("click", function () { Bus.send("hype", { seconds: 10 }); log("show", "Hype countdown"); });
   $("bTest").addEventListener("click", function () { Bus.send("testbid", {}); log("show", "Test bid alert"); });

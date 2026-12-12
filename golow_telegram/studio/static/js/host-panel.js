@@ -9,16 +9,29 @@
   var state = null, lastBeat = 0;
 
   var VOICE = { addis: "Addis AI", azure: "Azure", browser: "browser voice (not captured by OBS)" };
-  $("hostName").textContent = (host.name || "Selam") + " · " + ({ am: "Amharic", en: "English", mix: "Amharic + English" }[host.language] || "");
-  $("hostInfo").textContent = "Lines: " + (host.brain || "—") + " · Voice: Amharic " + (VOICE[(host.voices || {}).am] || "—") +
-    ", English " + (VOICE[(host.voices || {}).en] || "—");
+  var CHARS = host.characters || [];
+  var LOOK = { photo: "AI photo", abel: "presenter in a suit", hana: "glasses, natural hair", golo: "robot mascot" };
+  function charName(id) { var c = CHARS.filter(function (x) { return x.id === id; })[0]; return c ? c.name : id; }
+  function heading(id) { $("hostName").textContent = charName(id) + " · " + ({ am: "Amharic", en: "English", mix: "Amharic + English" }[host.language] || ""); }
+  $("hostInfo").textContent = "Voice: Amharic " + (VOICE[(host.voices || {}).am] || "—") + ", English " + (VOICE[(host.voices || {}).en] || "—");
+  $("hBrain").textContent = host.brain || "—";
+  $("hBrain").title = "Set HOST_BRAIN (claude, addis or templates) and the API keys on the server. A failed AI call falls back to the next one, then to the templates.";
+  $("hChar").innerHTML = CHARS.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + " — " + esc(LOOK[c.look] || c.look) + "</option>"; }).join("");
 
   function cmd(action, data) { Bus.send("host:cmd", Object.assign({ action: action }, data || {})); }
   function log(text) { Bus.send("evt", { kind: "host", text: text }); }
 
   // Settings are kept in this browser (the host source reads them when it starts) and sent to a running host.
-  var settings = { enabled: false, reply: true, approval: false, idle: true };
+  var settings = { enabled: false, reply: true, approval: false, idle: true, character: host.character || "selam" };
   try { Object.assign(settings, JSON.parse(G.lsGet("golow.host") || "{}") || {}); } catch (e) { /* defaults */ }
+  if (!CHARS.some(function (c) { return c.id === settings.character; })) settings.character = host.character || "selam";
+  $("hChar").value = settings.character; heading(settings.character);
+  $("hChar").addEventListener("change", function () {
+    settings.character = this.value; G.lsSet("golow.host", JSON.stringify(settings));
+    heading(settings.character);
+    cmd("character", { id: settings.character });
+    log("AI host character: " + charName(settings.character));
+  });
   var SW = { hEnabled: "enabled", hReply: "reply", hIdle: "idle", hApproval: "approval" };
   var LABEL = { enabled: "AI host talks", reply: "Answer comments", idle: "Talk in quiet moments", approval: "Approve each line" };
   function setOn(id, on) { $(id).classList.toggle("on", on); $(id).setAttribute("aria-checked", on ? "true" : "false"); }
@@ -63,6 +76,7 @@
 
   function render() {
     var alive = Date.now() - lastBeat < 7000 && state;
+    if (alive && state.pinned && state.character !== settings.character) $("hBrain").title = "The running source is pinned to " + charName(state.character) + " by ?character= in its link.";
     var pill = $("hostPill");
     pill.className = "chip " + (!alive ? "" : !state.keyOk ? "bad" : state.paused ? "warn" : state.settings.enabled ? "ok" : "");
     pill.textContent = !alive ? "AI host off" : state.paused ? "AI host paused" : state.settings.enabled ? "AI host on" : "AI host idle";

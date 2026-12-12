@@ -8,11 +8,16 @@
  * and it reports back with host:state (and "evt" lines for the panel's activity log).
  *
  * Layout: ?side=left|right|center &size=440 &bottom= &edge= &captions=0 &look=cartoon &flip=1 &textflip=1 &debug=1
+ * Character: ?character=selam|abel|hana|golo pins one; otherwise the panel's choice (host:cmd character).
  */
 (function () {
   "use strict";
   var G = window.Golow, U = G.util, T = window.GolowText, Bus = window.GolowBus;
-  var cfg = (G.config && G.config.host) || { name: "Selam", language: "am", brain: "", voices: { am: "browser", en: "browser" } };
+  var cfg = (G.config && G.config.host) || { character: "selam", language: "am", brain: "", voices: { am: "browser", en: "browser" }, characters: [] };
+  var Art = window.GolowHostArt;
+  var CHARS = {};
+  (cfg.characters || []).forEach(function (c) { CHARS[c.id] = c; });
+  if (!CHARS.selam) CHARS.selam = { id: "selam", name: "Selam", look: "photo", gender: "female", pitch: 1.1, rate: 1.03, accent: "#f5b81c" };
   var q = new URLSearchParams(location.search);
   var $ = function (id) { return document.getElementById(id); };
   var preview = G.isPreview;
@@ -33,24 +38,47 @@
   if (px("bottom")) stage.style.setProperty("--bottom", px("bottom"));
   if (px("edge")) stage.style.setProperty("--edge", px("edge"));
   if (q.get("captions") === "0") document.body.classList.add("nocaptions");
-  var PHOTO = q.get("look") !== "cartoon";
-  if (PHOTO) document.body.classList.add("photo");
+  var CARTOON = q.get("look") === "cartoon", PHOTO = !CARTOON;
+  var selamCartoon = $("avatar").innerHTML;
   if (q.get("flip") === "1") ["avatar", "photo"].forEach(function (id) { $(id).style.scale = "-1 1"; });
   if (q.get("textflip") === "1") ["caption", "badge", "status"].forEach(function (id) { $(id).style.scale = "-1 1"; });
   $("badgeText").textContent = T.host.badge;
-  $("capName").textContent = cfg.name + " · AI";
   $("unlock").textContent = T.host.unlock;
   var DEBUG = q.get("debug") === "1";
   function debug(t) { if (DEBUG) { $("status").textContent = t; console.log("[host]", t); } }
 
-  // ---------- mouth + blink ----------
-  var avatar = PHOTO ? $("photo") : $("avatar"), caption = $("caption"), capText = $("capText");
-  var mouthOpen = $("mouthOpen"), mouthClip = $("mouthClipShape"), lowerLip = $("lowerLip"), lids = $("lids"), jaw = $("jaw"), gap = $("gap");
+  // ---------- character (look, name, voice) ----------
+  var avatar, caption = $("caption"), capText = $("capText");
+  var mouthOpen, mouthClip, lowerLip, lids, jaw = $("jaw"), gap = $("gap");
   var level = 0, target = 0, fakeTalk = false, speakingId = null;
+  var pinnedChar = CHARS[q.get("character")] ? q.get("character") : null;
+  var char = CHARS.selam;
+
+  /** Shows a character: Selam's photo (or her cartoon with ?look=cartoon) or one of the drawn characters. */
+  function applyCharacter(id) {
+    var c = CHARS[pinnedChar || id] || CHARS[cfg.character] || CHARS.selam;
+    var talking = avatar && avatar.classList.contains("talking");
+    char = c;
+    PHOTO = c.look === "photo" && !CARTOON;
+    var svg = c.look === "photo" ? selamCartoon : (Art && Art.svg(c.look, c.accent)) || selamCartoon;
+    $("avatar").innerHTML = svg;
+    document.body.classList.toggle("photo", PHOTO);
+    document.body.setAttribute("data-character", c.id);
+    avatar = PHOTO ? $("photo") : $("avatar");
+    ["photo", "avatar"].forEach(function (x) { $(x).classList.remove("talking"); });
+    if (talking) avatar.classList.add("talking");
+    mouthOpen = $("mouthOpen"); mouthClip = $("mouthClipShape"); lowerLip = $("lowerLip"); lids = $("lids");
+    document.documentElement.style.setProperty("--gold", c.accent || "#f5b81c");
+    document.documentElement.style.setProperty("--gold2", c.id === "selam" ? "#ffd766" : c.accent || "#ffd766");
+    $("capName").textContent = c.name + " · AI";
+  }
+
+  // ---------- mouth + blink ----------
   var ctx = null, analyser = null, buf = null, audioEl = null, plainAudio = null;
 
   function setMouth(v) {
     if (PHOTO) { jaw.style.transform = "translateY(" + (v * 1.1).toFixed(2) + "%)"; gap.style.height = (v * 1.5).toFixed(2) + "%"; return; }
+    if (!mouthOpen) return;
     var ry = 2 + v * 15;
     mouthOpen.setAttribute("ry", ry); mouthClip.setAttribute("ry", ry);
     mouthOpen.setAttribute("cy", 4 + v * 6); mouthClip.setAttribute("cy", 4 + v * 6);
@@ -71,8 +99,8 @@
   }
   requestAnimationFrame(frame);
   (function blink() {
-    lids.setAttribute("opacity", 1);
-    setTimeout(function () { lids.setAttribute("opacity", 0); }, 120);
+    var l = lids;
+    if (l) { l.setAttribute("opacity", 1); setTimeout(function () { l.setAttribute("opacity", 0); }, 120); }
     setTimeout(blink, 2500 + Math.random() * 3500);
   })();
 
@@ -132,7 +160,9 @@
     try { voices = speechSynthesis.getVoices(); } catch (e) { return null; }
     var want = lang === "am" ? /^am/i : /^en/i;
     var pool = voices.filter(function (v) { return want.test(v.lang); });
-    return pool.filter(function (v) { return /female|samantha|zira|aria|jenny|ava|susan|karen|moira|tessa|mekdes/i.test(v.name); })[0] || pool[0] || null;
+    var female = /female|samantha|zira|aria|jenny|ava|susan|karen|moira|tessa|mekdes/i, male = /(^|\W)male|guy|david|mark|daniel|alex|andrew|fred|ameha|george|ryan/i;
+    var like = char.gender === "female" ? female : male;
+    return pool.filter(function (v) { return like.test(v.name) && !(char.gender !== "female" && /female/i.test(v.name)); })[0] || pool[0] || null;
   }
 
   /** Plays a line: the server's clip through WebAudio (mouth follows the sound), else the browser's voice. */
@@ -170,7 +200,7 @@
     try {
       var u = new SpeechSynthesisUtterance(line.text);
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === "am" ? "am-ET" : "en-US";
-      u.rate = 1.03; u.pitch = 1.1;
+      u.rate = char.rate || 1; u.pitch = char.pitch || 1;
       u.onend = function () { finish(line.id); };
       u.onerror = function () { setTimeout(function () { finish(line.id); }, est); };
       speechSynthesis.speak(u);
@@ -209,18 +239,20 @@
   var saved = {};
   try { saved = JSON.parse(G.lsGet("golow.host") || "{}") || {}; } catch (e) { saved = {}; }
   var S = {
-    settings: { enabled: !!saved.enabled, reply: saved.reply !== false, approval: !!saved.approval, idle: saved.idle !== false },
+    settings: { enabled: !!saved.enabled, reply: saved.reply !== false, approval: !!saved.approval, idle: saved.idle !== false,
+                character: CHARS[saved.character] ? saved.character : cfg.character || "selam" },
     paused: false, queue: [], speaking: null, recent: [], chat: [],
     auctionId: null, a: null, fired: {}, startedFor: null, almostFor: null,
     lastSpoke: Date.now(), lastChat: 0, lastBids: 0, lastThanks: 0, langToggle: 0, idleIdx: 0, keyOk: true
   };
   var nextId = 1;
+  applyCharacter(S.settings.character);
 
   function log(kind, text) { if (leader()) Bus.send("evt", { kind: kind, text: text }); }
   function report() {
     if (!leader()) return;
     Bus.send("host:state", {
-      id: Bus.id, settings: S.settings, paused: S.paused, keyOk: S.keyOk, auctionId: S.auctionId,
+      id: Bus.id, settings: S.settings, paused: S.paused, keyOk: S.keyOk, auctionId: S.auctionId, character: char.id, pinned: !!pinnedChar,
       speaking: S.speaking ? { id: S.speaking.id, text: S.speaking.text } : null,
       queue: S.queue.map(function (l) { return { id: l.id, text: l.text, trigger: l.trigger, ok: l.ok }; })
     });
@@ -271,7 +303,7 @@
     data = data || {};
     var exact = trigger === "manual";
     var get = exact ? Promise.resolve({ text: data.text }) :
-      post("host/line", { trigger: trigger, data: data, auction: auctionFacts(), recent: S.recent.slice(-5), lang: nextLang(data.text) });
+      post("host/line", { trigger: trigger, data: data, auction: auctionFacts(), recent: S.recent.slice(-5), lang: nextLang(data.text), character: char.id });
     return get.then(function (r) {
       if (!r || !r.text) { if (r && r.skipped) log("host", "Skipped a comment (" + r.skipped + ")"); return; }
       var manual = exact || trigger === "rewrite" || (opts && opts.manual);
@@ -292,10 +324,10 @@
     if (i < 0) return;
     var line = S.queue.splice(i, 1)[0];
     S.speaking = line; report();
-    post("host/tts", { text: line.text }).catch(function (e) { log("error", "AI host voice: " + e.message); return null; }).then(function (voice) {
+    post("host/tts", { text: line.text, character: char.id }).catch(function (e) { log("error", "AI host voice: " + e.message); return null; }).then(function (voice) {
       if (S.speaking !== line) return;
       if (voice && voice.error) log("error", "AI host voice: " + voice.error + " (browser voice instead)");
-      log("host", cfg.name + ": " + line.text);
+      log("host", char.name + ": " + line.text);
       Bus.send("host:say", { text: line.text });
       say(line, voice);
       clearTimeout(doneTimer);
@@ -412,14 +444,23 @@
   // ---------- panel commands ----------
   Bus.on("switch", function (d) { load(Number(d.auctionId) || null); });
   Bus.on("host:cmd", function (d) {
-    if (!leader()) return;
+    // Every source (the panel preview too) shows the chosen character; only the speaker acts on the rest.
+    if (!leader()) {
+      var want = d.action === "character" ? d.id : d.action === "settings" ? d.character : null;
+      if (CHARS[want] && want !== char.id) { S.settings.character = want; applyCharacter(want); }
+      return;
+    }
     var a = d.action;
     if (a === "settings") {
       ["enabled", "reply", "approval", "idle"].forEach(function (k) { if (typeof d[k] === "boolean") S.settings[k] = d[k]; });
+      if (CHARS[d.character] && d.character !== S.settings.character) { S.settings.character = d.character; applyCharacter(d.character); }
       G.lsSet("golow.host", JSON.stringify(S.settings));
       if (!S.settings.approval) S.queue.forEach(function (l) { l.ok = true; });
       if (S.settings.enabled && S.a && U.isLive(S.a) && S.startedFor !== S.a.id && !S.paused) { S.startedFor = S.a.id; produce("started"); }
       pump();
+    } else if (a === "character" && CHARS[d.id]) {
+      S.settings.character = d.id; G.lsSet("golow.host", JSON.stringify(S.settings));
+      applyCharacter(d.id); log("host", "AI host is now " + char.name + (pinnedChar ? " (this source is pinned with ?character=)" : ""));
     } else if (a === "pause") { S.paused = true; }
     else if (a === "resume") { S.paused = false; S.lastSpoke = Date.now(); pump(); }
     else if (a === "skip") { stopAudio(); }

@@ -18,6 +18,7 @@ IDLE_TOPICS: list[dict[Lang, str]] = [
 PERSONA = """You are {name}, the AI host of GOLOW's live auction stream (TikTok, Instagram, YouTube or Facebook Live).
 Viewers watch on their phones in Ethiopia. You speak one short line at a time; it is read aloud by a text-to-speech voice
 and shown as a caption.
+Your personality: {style}
 
 How GOLOW works (the only facts you may state):
 - GOLOW runs lowest-unique-bid auctions on golow.et and in the GOLOW Telegram bot{bot}.
@@ -41,11 +42,12 @@ Rules for every line:
 - Stay warm, upbeat and family friendly. Don't repeat the recent lines you are shown.
 Reply with the line only."""
 
-#: Template lines per moment. Fields: {title} {left} {count} {added} {fee} {user} {gift} {winner} {bids_left}.
+#: Template lines per moment. Fields: {title} {left} {count} {added} {fee} {user} {gift} {winner} {bids_left} {name}.
 TEMPLATES: dict[Lang, dict[str, list[str]]] = {
     "en": {
         "started": ["We're live! Today's prize is {title}. The lowest unique bid wins, so pick an amount nobody else will.",
-                    "Welcome to GOLOW Live! {title} is up for grabs. Bid on golow.et from just 1 birr."],
+                    "Welcome to GOLOW Live! {title} is up for grabs. Bid on golow.et from just 1 birr.",
+                    "Hi, I'm {name}, your GOLOW host! Today's prize is {title}. Lowest unique bid wins!"],
         "bids": ["{count} bids so far on {title}! Is yours in yet?", "More bids just came in. {count} and counting!"],
         "timer": ["Only {left} left on {title}! Get your bid in on golow.et.", "{left} to go. Lowest unique bid wins!"],
         "almost": ["Only {bids_left} bids left before this auction closes!", "Almost full: {bids_left} bids to go on {title}!"],
@@ -65,7 +67,8 @@ TEMPLATES: dict[Lang, dict[str, list[str]]] = {
     },
     "am": {
         "started": ["ቀጥታ ላይ ነን! የዛሬው ሽልማት {title} ነው። ዝቅተኛው ብቸኛ ዋጋ ያሸንፋል።",
-                    "እንኳን ወደ GOLOW ቀጥታ በደህና መጡ! {title} ቀርቧል። በgolow.et ከ1 ብር ጀምሮ ይጫረቱ።"],
+                    "እንኳን ወደ GOLOW ቀጥታ በደህና መጡ! {title} ቀርቧል። በgolow.et ከ1 ብር ጀምሮ ይጫረቱ።",
+                    "ሰላም! እኔ {name} ነኝ፣ የGOLOW አቅራቢያችሁ። የዛሬው ሽልማት {title} ነው።"],
         "bids": ["እስካሁን {count} ዋጋዎች ገብተዋል! የእርስዎስ ገብቷል?", "አዳዲስ ዋጋዎች እየገቡ ነው። {count} ደርሰናል!"],
         "timer": ["{left} ብቻ ቀርቷል! በgolow.et ላይ ዋጋዎን ያቅርቡ።", "{left} ቀርቷል። ዝቅተኛው ብቸኛ ዋጋ ያሸንፋል!"],
         "almost": ["ጨረታው ሊዘጋ {bids_left} ዋጋዎች ብቻ ቀርተዋል!", "ሊሞላ ነው፤ {bids_left} ዋጋዎች ብቻ ቀርተዋል!"],

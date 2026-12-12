@@ -91,24 +91,32 @@ class Settings(BaseSettings):
     studio_cookie_secure: bool = True
 
     # --- AI live host (an OBS scene that talks about the on-air auction) ---------------------------------------
-    #: Claude writes the host's lines. Unset: the host speaks from built-in templates (free, offline).
+    #: Who writes the host's lines: claude, addis (Addis AI's Amharic LLM, no Claude needed) or templates (free,
+    #: offline). Empty: Claude when ANTHROPIC_API_KEY is set, else Addis AI when ADDIS_API_KEY is set, else templates.
+    #: Whatever is chosen, a failed call falls back to the other AI (if it has a key), then to the templates.
+    host_brain: Literal["", "claude", "addis", "templates"] = ""
     anthropic_api_key: SecretStr | None = None
     host_claude_model: str = "claude-opus-5-5"
     host_claude_effort: Literal["low", "medium", "high"] = "low"
-    #: The host's on-stream name and language: am, en or mix (alternates; replies follow the viewer's language).
-    host_name: str = "Selam"
+    #: The character on stream at start (selam, abel, hana or golo; the panel can switch live) and the language:
+    #: am, en or mix (alternates; replies follow the viewer's language). HOST_NAME renames that character.
+    host_character: str = "selam"
+    host_name: str = ""
     host_language: Literal["am", "en", "mix"] = "am"
     #: Voice per language: addis (Addis AI, Amharic), azure (Azure Speech) or browser (the PC's own voice, which OBS
     #: can't capture from the source). Empty: the first provider with a key, else browser.
     host_tts_amharic: Literal["", "addis", "azure", "browser"] = ""
     host_tts_english: Literal["", "azure", "browser"] = ""
+    #: One Addis AI key (platform.addisassistant.com) powers both the Amharic voice and, without Claude, the lines.
     addis_api_key: SecretStr | None = None
-    addis_voice_id: str = "am-hamen"
+    #: Voice ids override every character's own voice when set (e.g. am-hamen); empty: each character's voice.
+    addis_voice_id: str = ""
     addis_api_url: str = "https://api.addisassistant.com"
+    addis_temperature: float = 0.8
     azure_speech_key: SecretStr | None = None
     azure_speech_region: str = "eastus"
-    azure_voice_am: str = "am-ET-MekdesNeural"
-    azure_voice_en: str = "en-US-JennyNeural"
+    azure_voice_am: str = ""
+    azure_voice_en: str = ""
     #: Paid calls (lines and voice, each) allowed per admin per minute, so a leaked scene link can't run up a bill.
     host_calls_per_minute: int = 30
 
@@ -161,8 +169,19 @@ class Settings(BaseSettings):
             raise ValueError("HOST_TTS_*=azure needs AZURE_SPEECH_KEY")
         if self.host_calls_per_minute < 1:
             raise ValueError("HOST_CALLS_PER_MINUTE must be at least 1")
+        if self.host_brain == "claude" and not self.anthropic_api_key:
+            raise ValueError("HOST_BRAIN=claude needs ANTHROPIC_API_KEY")
+        if self.host_brain == "addis" and not self.addis_api_key:
+            raise ValueError("HOST_BRAIN=addis needs ADDIS_API_KEY")
+        from .studio.characters import CHARACTERS  # noqa: PLC0415 - avoids an import cycle
+
+        self.host_character = self.host_character.strip().lower() or "selam"
+        if self.host_character not in CHARACTERS:
+            raise ValueError(f"HOST_CHARACTER must be one of: {', '.join(CHARACTERS)}")
+        if not 0 <= self.addis_temperature <= 2:
+            raise ValueError("ADDIS_TEMPERATURE must be between 0 and 2")
         self.addis_api_url = self.addis_api_url.rstrip("/")
-        self.host_name = self.host_name.strip()[:40] or "Selam"
+        self.host_name = self.host_name.strip()[:40]
         return self
 
     @model_validator(mode="after")
