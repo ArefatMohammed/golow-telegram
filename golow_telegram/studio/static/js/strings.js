@@ -34,6 +34,14 @@ window.GolowText = {
   totalBids: function (n) { return n + " ዋጋዎች · bids"; },
   distinct: function (n) { return n + " የተለያዩ መጠኖች · distinct amounts"; },
 
+  // AI host scene (host.html). Its spoken lines come from the server (studio/host_texts.py).
+  host: {
+    badge: "AI HOST · ሰው ሰራሽ አቅራቢ",
+    unlock: "ድምፁን ለማብራት አንዴ ይጫኑ\nClick once to enable the host's voice\n(OBS doesn't need this)",
+    standby: "Standby: another AI host source is already running in this browser/OBS",
+    badKey: "Scene link expired: copy a fresh AI host link from the control panel"
+  },
+
   // Panel presets: line 1 = big (Amharic), line 2 = small (English).
   quick: [
     "አሁኑኑ ይጫረቱ!\nBid now!",
