@@ -9,6 +9,7 @@
 * The AI live host (host.html, see host.py) asks this server for its lines and voice, so API keys stay here.
 """
 
+import hashlib
 import json
 import logging
 import re
@@ -18,7 +19,7 @@ from collections import deque
 from pathlib import Path
 
 from fastapi import APIRouter, Body, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -167,8 +168,8 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed, brain: Ho
         "Referrer-Policy": "same-origin",
     }
 
-    def page(name: str) -> FileResponse:
-        return FileResponse(STATIC / name, headers=security_headers)
+    def page(name: str) -> Response:
+        return Response(_versioned_page(name), media_type="text/html; charset=utf-8", headers=security_headers)
 
     @router.get("", include_in_schema=False)
     async def root_redirect() -> RedirectResponse:
@@ -351,6 +352,38 @@ class StudioHostMiddleware:
         await self.app(scope, receive, send)
 
 
+_ASSET_REF = re.compile(r'((?:src|href)=")((?:js|css)/[A-Za-z0-9_.-]+\.(?:js|css))"')
+
+
+def _versioned_page(name: str, _cache: dict[str, bytes] = {}) -> bytes:
+    """The page with every js/ and css/ link stamped with a hash of that file (js/panel.js?v=1a2b3c4d5e).
+    A deploy that changes a script changes its URL, so OBS, browsers and Cloudflare (which overrides our
+    Cache-Control with its own 4-hour browser TTL) can never keep running an old copy."""
+    if name not in _cache:
+        html = (STATIC / name).read_text(encoding="utf-8")
+
+        def stamp(m: re.Match[str]) -> str:
+            asset = STATIC / m.group(2)
+            if not asset.is_file():
+                return m.group(0)
+            digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:10]
+            return f'{m.group(1)}{m.group(2)}?v={digest}"'
+
+        _cache[name] = _ASSET_REF.sub(stamp, html).encode("utf-8")
+    return _cache[name]
+
+
+class _RevalidatedFiles(StaticFiles):
+    """Scripts and styles: every browser, OBS browser source and Cloudflare checks for a newer copy on each load
+    (a tiny 304 when unchanged). Without this, Cloudflare's 4-hour default kept the old panel and scenes running
+    for hours after a deploy (no AI host link, new card templates not applied)."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed, brain: HostBrain | None = None, voice: HostVoice | None = None) -> None:
     app.state.studio_signed_out = _SignedOut()
     brain = brain or HostBrain(settings)
@@ -360,5 +393,6 @@ def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed, br
     app.include_router(build_router(settings, api, feed, brain, voice))
     for folder in ("js", "css", "sounds", "img"):
         (STATIC / folder).mkdir(exist_ok=True)
-        app.mount(f"/studio/{folder}", StaticFiles(directory=STATIC / folder), name=f"studio-{folder}")
+        files = _RevalidatedFiles if folder in ("js", "css") else StaticFiles
+        app.mount(f"/studio/{folder}", files(directory=STATIC / folder), name=f"studio-{folder}")
     app.add_middleware(StudioHostMiddleware, host=settings.studio_host)
