@@ -90,6 +90,28 @@ class Settings(BaseSettings):
     #: Send the session cookie over HTTPS only. Turn off only for local development over http.
     studio_cookie_secure: bool = True
 
+    # --- AI live host (an OBS scene that talks about the on-air auction) ---------------------------------------
+    #: Claude writes the host's lines. Unset: the host speaks from built-in templates (free, offline).
+    anthropic_api_key: SecretStr | None = None
+    host_claude_model: str = "claude-opus-5-5"
+    host_claude_effort: Literal["low", "medium", "high"] = "low"
+    #: The host's on-stream name and language: am, en or mix (alternates; replies follow the viewer's language).
+    host_name: str = "Selam"
+    host_language: Literal["am", "en", "mix"] = "am"
+    #: Voice per language: addis (Addis AI, Amharic), azure (Azure Speech) or browser (the PC's own voice, which OBS
+    #: can't capture from the source). Empty: the first provider with a key, else browser.
+    host_tts_amharic: Literal["", "addis", "azure", "browser"] = ""
+    host_tts_english: Literal["", "azure", "browser"] = ""
+    addis_api_key: SecretStr | None = None
+    addis_voice_id: str = "am-hamen"
+    addis_api_url: str = "https://api.addisassistant.com"
+    azure_speech_key: SecretStr | None = None
+    azure_speech_region: str = "eastus"
+    azure_voice_am: str = "am-ET-MekdesNeural"
+    azure_voice_en: str = "en-US-JennyNeural"
+    #: Paid calls (lines and voice, each) allowed per admin per minute, so a leaked scene link can't run up a bill.
+    host_calls_per_minute: int = 30
+
     @field_validator("environment", mode="before")
     @classmethod
     def _env_alias(cls, v: str) -> str:
@@ -120,6 +142,28 @@ class Settings(BaseSettings):
         if v is not None and len(v.get_secret_value()) < 32:
             raise ValueError("STUDIO_SECRET must be at least 32 characters")
         return v
+
+    @field_validator("anthropic_api_key", "addis_api_key", "azure_speech_key")
+    @classmethod
+    def _empty_key_is_none(cls, v: SecretStr | None) -> SecretStr | None:
+        return v if v is not None and v.get_secret_value().strip() else None
+
+    @model_validator(mode="after")
+    def _host_voices(self) -> "Settings":
+        """Pick each voice provider (first one with a key) and refuse to start when a chosen one has no key."""
+        if not self.host_tts_amharic:
+            self.host_tts_amharic = "addis" if self.addis_api_key else "azure" if self.azure_speech_key else "browser"
+        if not self.host_tts_english:
+            self.host_tts_english = "azure" if self.azure_speech_key else "browser"
+        if self.host_tts_amharic == "addis" and not self.addis_api_key:
+            raise ValueError("HOST_TTS_AMHARIC=addis needs ADDIS_API_KEY")
+        if "azure" in (self.host_tts_amharic, self.host_tts_english) and not self.azure_speech_key:
+            raise ValueError("HOST_TTS_*=azure needs AZURE_SPEECH_KEY")
+        if self.host_calls_per_minute < 1:
+            raise ValueError("HOST_CALLS_PER_MINUTE must be at least 1")
+        self.addis_api_url = self.addis_api_url.rstrip("/")
+        self.host_name = self.host_name.strip()[:40] or "Selam"
+        return self
 
     @model_validator(mode="after")
     def _apply_preset(self) -> "Settings":

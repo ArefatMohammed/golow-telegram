@@ -102,6 +102,8 @@ def create_app(settings: Settings | None = None, bot: Bot | None = None, api: Go
             with contextlib.suppress(asyncio.CancelledError, RuntimeError):
                 await polling
         await api.aclose()
+        if getattr(app.state, "host_voice", None) is not None:
+            await app.state.host_voice.aclose()
         await bot.session.close()
 
     app = FastAPI(title="GolowBidBot", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

@@ -6,6 +6,7 @@
 * OBS Browser Sources can't sign in, so the panel mints signed, expiring scene links (``?key=…``).
 * Auction data comes through a read-only proxy of four public GET endpoints (no CORS setup needed on the API).
   Live events come straight from the API's anonymous SignalR hub.
+* The AI live host (host.html, see host.py) asks this server for its lines and voice, so API keys stay here.
 """
 
 import json
@@ -16,7 +17,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
+from fastapi import APIRouter, Body, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ from pydantic import BaseModel, Field
 from ..api import GolowApi
 from ..config import Settings
 from .feed import NewUserFeed
+from .host import HostBrain, HostVoice, Moment
 from .qr import qr_svg
 from .tokens import sign, verify
 
@@ -33,7 +35,7 @@ STATIC = Path(__file__).parent / "static"
 COOKIE = "golow_studio"
 #: Pages the panel session opens; the scenes also accept a scene key.
 PANEL_PAGES = {"index.html"}
-SCENE_PAGES = {"overlay.html", "board.html", "reveal.html"}
+SCENE_PAGES = {"overlay.html", "board.html", "reveal.html", "host.html"}
 #: The only API paths the proxy forwards (all anonymous GETs). Query parameters are filtered too.
 PROXY_PATHS = [
     re.compile(r"^auctions$"),
@@ -112,10 +114,20 @@ def session_of(request: Request) -> dict | None:
     return session
 
 
-def scene_key_ok(request: Request) -> bool:
+def scene_key_claims(request: Request) -> dict | None:
     settings: Settings = request.app.state.settings
     key = request.query_params.get("key") or request.headers.get("x-studio-key")
-    return bool(key) and verify(_secret(settings), key, "scene") is not None
+    return verify(_secret(settings), key, "scene") if key else None
+
+
+def scene_key_ok(request: Request) -> bool:
+    return scene_key_claims(request) is not None
+
+
+def caller(request: Request) -> str | None:
+    """The admin behind a request (panel session or scene key), for per-admin limits; None if neither."""
+    claims = session_of(request) or scene_key_claims(request)
+    return None if claims is None else f"uid:{claims.get('uid')}"
 
 
 def content_security_policy(settings: Settings) -> str:
@@ -130,7 +142,7 @@ def content_security_policy(settings: Settings) -> str:
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' https: data:",
         f"connect-src 'self' {api} {hub} ws://127.0.0.1:* ws://localhost:*",
-        "media-src 'self'",
+        "media-src 'self' data:",  # the AI host's voice clips arrive as data: URLs
         "frame-src 'self'",
         "frame-ancestors 'self'",
         "base-uri 'none'",
@@ -139,9 +151,12 @@ def content_security_policy(settings: Settings) -> str:
     ])
 
 
-def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed) -> APIRouter:
+def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed, brain: HostBrain, voice: HostVoice) -> APIRouter:
     router = APIRouter(prefix="/studio")
     attempts = _Attempts()
+    # Paid AI host calls per admin per minute (lines and voice counted separately).
+    line_calls = _Attempts(limit=settings.host_calls_per_minute, window=60)
+    voice_calls = _Attempts(limit=settings.host_calls_per_minute, window=60)
     csp = content_security_policy(settings)
     security_headers = {
         "Cache-Control": "no-store",  # a new deploy must reach OBS without anyone clearing its cache
@@ -240,6 +255,7 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed) -> APIRou
             "botUsername": settings.bot_username,
             "websiteUrl": settings.website_url,
             "user": {"name": session.get("name")} if session else None,
+            "host": {"name": settings.host_name, "language": settings.host_language, "brain": brain.label, "voices": voice.providers},
         }
         body = "window.GOLOW_STUDIO = " + json.dumps(config).replace("<", "\\u003c") + ";\n"
         return Response(body, media_type="application/javascript", headers={"Cache-Control": "no-store"})
@@ -266,6 +282,33 @@ def build_router(settings: Settings, api: GolowApi, feed: NewUserFeed) -> APIRou
             {"seq": seq, "status": feed.status, "events": [{"seq": e.seq, "name": e.name, "source": e.source} for e in events]},
             headers={"Cache-Control": "no-store"},
         )
+
+    @router.post("/host/line")
+    async def host_line(request: Request, body: dict = Body(...)) -> JSONResponse:
+        """One spoken line for a moment of the stream (see host.py)."""
+        who = caller(request)
+        if who is None:
+            return JSONResponse({"error": "Signed out."}, status_code=401)
+        if not line_calls.allow(who):
+            return JSONResponse({"error": "Too many host lines this minute."}, status_code=429)
+        try:
+            moment = Moment.parse(body, settings.host_language)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        return JSONResponse(await brain.line(moment), headers={"Cache-Control": "no-store"})
+
+    @router.post("/host/tts")
+    async def host_tts(request: Request, body: dict = Body(...)) -> JSONResponse:
+        """The line as audio, or {"audio": null} when the page should use the browser's own voice."""
+        who = caller(request)
+        if who is None:
+            return JSONResponse({"error": "Signed out."}, status_code=401)
+        text = str(body.get("text") or "").strip()[:400] if isinstance(body, dict) else ""
+        if not text:
+            return JSONResponse({"error": "no text"}, status_code=400)
+        if not voice_calls.allow(who):
+            return JSONResponse({"error": "Too many voice clips this minute."}, status_code=429)
+        return JSONResponse(await voice.speak(text), headers={"Cache-Control": "no-store"})
 
     @router.get("/api/{path:path}")
     async def proxy(path: str, request: Request) -> Response:
@@ -303,10 +346,13 @@ class StudioHostMiddleware:
         await self.app(scope, receive, send)
 
 
-def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed) -> None:
+def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed, brain: HostBrain | None = None, voice: HostVoice | None = None) -> None:
     app.state.studio_signed_out = _SignedOut()
-    app.include_router(build_router(settings, api, feed))
-    for folder in ("js", "css", "sounds"):
+    brain = brain or HostBrain(settings)
+    voice = voice or HostVoice(settings)
+    app.state.host_voice = voice  # closed on shutdown
+    app.include_router(build_router(settings, api, feed, brain, voice))
+    for folder in ("js", "css", "sounds", "img"):
         (STATIC / folder).mkdir(exist_ok=True)
         app.mount(f"/studio/{folder}", StaticFiles(directory=STATIC / folder), name=f"studio-{folder}")
     app.add_middleware(StudioHostMiddleware, host=settings.studio_host)

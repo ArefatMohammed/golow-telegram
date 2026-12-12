@@ -272,7 +272,7 @@
 
   function sceneUrl(page, extra) {
     var q = [];
-    if (page === "overlay" && onair) q.push("auction=" + onair);
+    if ((page === "overlay" || page === "host") && onair) q.push("auction=" + onair);
     if (platform !== "tiktok") q.push("platform=" + platform);
     if (sceneKey) q.push("key=" + encodeURIComponent(sceneKey.key));
     if (extra) q.push(extra);
@@ -283,6 +283,7 @@
     $("uOverlay").value = sceneUrl("overlay");
     $("uBoard").value = sceneUrl("board");
     $("uReveal").value = sceneUrl("reveal");
+    $("uHost").value = sceneUrl("host");
     $("uPanel").value = base;
     var p = P.all[platform];
     $("guideCanvas").textContent = p.w + "×" + p.h;

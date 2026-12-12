@@ -22,6 +22,7 @@
     <symbol id="i-video" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
     <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
   </defs>
 </svg>
@@ -33,6 +34,7 @@
     <span class="chip" id="apiPill">API</span>
     <span class="chip" id="ovPill">Overlay</span>
     <span class="chip" id="obsPill">OBS</span>
+    <span class="chip" id="hostPill">AI host</span>
   </div>
   <span class="spacer"></span>
   <div class="user"><span class="avatar" id="avatar"></span><span class="who" id="who"></span></div>
@@ -64,6 +66,36 @@
       <div class="tiles" id="oaTiles"></div>
       <div class="bar" id="oaBar"><i></i></div>
       <div class="warn hidden" id="oaWarn"></div>
+    </section>
+
+    <section class="card" id="hostCard">
+      <h2><svg class="ic"><use href="#i-mic"/></svg>AI host <span class="hint" id="hostName"></span></h2>
+      <p class="muted small" id="hostInfo"></p>
+      <div class="switches">
+        <button type="button" class="sw" role="switch" aria-checked="false" id="hEnabled"><span class="knob"></span>AI host talks</button>
+        <button type="button" class="sw on" role="switch" aria-checked="true" id="hReply"><span class="knob"></span>Answer comments</button>
+        <button type="button" class="sw on" role="switch" aria-checked="true" id="hIdle"><span class="knob"></span>Talk in quiet moments</button>
+        <button type="button" class="sw" role="switch" aria-checked="false" id="hApproval"><span class="knob"></span>Approve each line</button>
+      </div>
+      <div class="btns">
+        <button type="button" id="hPause">Pause</button>
+        <button type="button" id="hSkip">Skip line</button>
+        <button type="button" class="danger" id="hStop">Emergency stop</button>
+      </div>
+      <div class="host-now" id="hNow">Not speaking</div>
+      <ul class="host-queue" id="hQueue"></ul>
+      <label for="hSay">Make the host say</label>
+      <textarea id="hSay" rows="2" placeholder="Type a line (Amharic or English)…"></textarea>
+      <div class="btns"><button type="button" class="primary" id="hExact">Say exactly</button><button type="button" id="hRewrite">In her words (AI)</button></div>
+      <label for="hComment">Viewer comment <span class="hint">copy it from the live chat</span></label>
+      <div class="grid2"><input id="hUser" placeholder="Name" maxlength="30"><input id="hComment" placeholder="e.g. እንዴት ነው የምጫረተው?" maxlength="200"></div>
+      <div class="btns">
+        <button type="button" class="primary" id="hAnswer">Answer now</button>
+        <button type="button" id="hQueueChat">Answer when free</button>
+        <button type="button" id="hGift">Thank for gift</button>
+        <button type="button" id="hFollow">Thank for follow</button>
+      </div>
+      <p class="muted small">The AI host is its own OBS source (link below). It follows the on-air auction, and never says bid amounts while an auction is live.</p>
     </section>
 
     <section class="card">
@@ -118,7 +150,7 @@
     <section class="card">
       <h2><svg class="ic"><use href="#i-eye"/></svg>Preview
         <span class="seg small" id="pvTabs">
-          <button type="button" data-pv="overlay" class="on">Overlay</button><button type="button" data-pv="board">Board</button><button type="button" data-pv="reveal">Reveal</button>
+          <button type="button" data-pv="overlay" class="on">Overlay</button><button type="button" data-pv="board">Board</button><button type="button" data-pv="reveal">Reveal</button><button type="button" data-pv="host">AI host</button>
         </span>
       </h2>
       <label for="platform">Streaming to</label>
@@ -148,6 +180,7 @@
       <label>Overlay (follows the on-air auction)</label><div class="url"><input readonly id="uOverlay"><button type="button" data-copy="uOverlay">Copy</button></div>
       <label>Live board</label><div class="url"><input readonly id="uBoard"><button type="button" data-copy="uBoard">Copy</button></div>
       <label>Reveal</label><div class="url"><input readonly id="uReveal"><button type="button" data-copy="uReveal">Copy</button></div>
+      <label>AI host (tick “Control audio via OBS”)</label><div class="url"><input readonly id="uHost"><button type="button" data-copy="uHost">Copy</button></div>
       <label>This panel (Custom Browser Dock)</label><div class="url"><input readonly id="uPanel"><button type="button" data-copy="uPanel">Copy</button></div>
       <p class="muted small" id="keyNote"></p>
       <details>
@@ -157,6 +190,7 @@
           <li>Docks → Custom Browser Docks: add <b>This panel</b> and sign in once inside the dock.</li>
           <li>Add a Browser Source for <b>Overlay</b> at the canvas size, and tick <b>Control audio via OBS</b>.</li>
           <li>Add <b>Live board</b> and <b>Reveal</b> the same way, e.g. a “Reveal” scene with the reveal over your camera.</li>
+          <li>Add <b>AI host</b> on top of the overlay (same size, <b>Control audio via OBS</b> ticked), then switch on <b>AI host talks</b>.</li>
           <li>Tools → WebSocket Server Settings → Enable, then connect above to switch scenes from here.</li>
           <li>Scene links carry a key that expires; copy fresh ones when the note above says so.</li>
         </ol>
@@ -186,5 +220,6 @@
 <script src="js/platform.js"></script>
 <script src="js/obs.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/host-panel.js"></script>
 </body>
 </html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<title>GOLOW Live — AI host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="css/host.css">
+<script src="js/platform.js"></script>
+</head>
+<body>
+<div id="stage" class="left">
+  <div id="caption"><span class="name" id="capName">Selam · AI</span><span id="capText"></span></div>
+
+  <!-- Default look: a photoreal, AI-generated host (not a real person). ?look=cartoon shows the drawing instead. -->
+  <div id="photo" aria-label="AI host"><img class="base" src="img/host.webp" alt=""><div class="gap" id="gap"></div><div class="jawWrap"><img class="jaw" id="jaw" src="img/host.webp" alt=""></div></div>
+  <svg id="avatar" viewBox="0 0 400 560" xmlns="http://www.w3.org/2000/svg" aria-label="AI host">
+    <defs>
+      <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6238"/><stop offset="1" stop-color="#7d4c2a"/></linearGradient>
+      <linearGradient id="dress" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#e9e2d0"/></linearGradient>
+      <radialGradient id="hairG" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#2b1a14"/><stop offset="1" stop-color="#120a08"/></radialGradient>
+      <pattern id="tibeb" width="24" height="14" patternUnits="userSpaceOnUse">
+        <rect width="24" height="14" fill="#f5b81c"/>
+        <path d="M0 7 L6 1 L12 7 L18 1 L24 7 L18 13 L12 7 L6 13 Z" fill="#1f8a4c"/>
+        <circle cx="12" cy="7" r="2.2" fill="#c8312f"/><circle cx="0" cy="7" r="2.2" fill="#c8312f"/><circle cx="24" cy="7" r="2.2" fill="#c8312f"/>
+      </pattern>
+      <clipPath id="mouthClip"><ellipse id="mouthClipShape" cx="0" cy="4" rx="21" ry="2"/></clipPath>
+    </defs>
+    <ellipse cx="200" cy="200" rx="150" ry="150" fill="url(#hairG)"/>
+    <circle cx="200" cy="62" r="62" fill="url(#hairG)"/>
+    <path d="M60 230 Q48 330 90 380 L120 300 Z M340 230 Q352 330 310 380 L280 300 Z" fill="#120a08"/>
+    <path d="M168 300 L232 300 L240 392 Q200 410 160 392 Z" fill="url(#skin)"/>
+    <path d="M20 560 Q30 440 120 412 Q150 402 166 384 Q200 420 234 384 Q250 402 280 412 Q370 440 380 560 Z" fill="url(#dress)"/>
+    <path d="M166 384 Q200 420 234 384" fill="none" stroke="url(#tibeb)" stroke-width="16"/>
+    <path d="M200 420 L200 560" stroke="url(#tibeb)" stroke-width="18"/>
+    <path d="M300 418 Q360 440 380 560 L300 560 Q310 490 262 430 Z" fill="#ffffff" opacity=".85"/>
+    <path d="M300 560 Q310 490 262 430" fill="none" stroke="url(#tibeb)" stroke-width="12"/>
+    <ellipse cx="110" cy="222" rx="14" ry="22" fill="#86532e"/>
+    <ellipse cx="290" cy="222" rx="14" ry="22" fill="#86532e"/>
+    <circle cx="108" cy="262" r="13" fill="none" stroke="#f5b81c" stroke-width="4"/>
+    <circle cx="292" cy="262" r="13" fill="none" stroke="#f5b81c" stroke-width="4"/>
+    <g id="head">
+      <ellipse cx="200" cy="215" rx="90" ry="108" fill="url(#skin)"/>
+      <path d="M108 190 Q112 100 200 96 Q290 100 292 190 Q270 140 214 136 Q160 134 130 160 Q114 174 108 190 Z" fill="url(#hairG)"/>
+      <path d="M142 176 Q160 164 182 172" stroke="#1a0f0a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M218 172 Q240 164 258 176" stroke="#1a0f0a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <g>
+        <g transform="translate(162 202)"><ellipse rx="17" ry="11" fill="#fff"/><circle r="8.5" fill="#3b2314"/><circle r="4.2" fill="#0d0705"/><circle cx="3" cy="-3" r="2.4" fill="#fff"/><path d="M-19 -2 Q0 -16 19 -2" stroke="#120a08" stroke-width="3.5" fill="none"/></g>
+        <g transform="translate(238 202)"><ellipse rx="17" ry="11" fill="#fff"/><circle r="8.5" fill="#3b2314"/><circle r="4.2" fill="#0d0705"/><circle cx="3" cy="-3" r="2.4" fill="#fff"/><path d="M-19 -2 Q0 -16 19 -2" stroke="#120a08" stroke-width="3.5" fill="none"/></g>
+      </g>
+      <g id="lids" opacity="0">
+        <ellipse cx="162" cy="202" rx="18" ry="12" fill="#86532e"/><ellipse cx="238" cy="202" rx="18" ry="12" fill="#86532e"/>
+        <path d="M144 204 Q162 210 180 204 M220 204 Q238 210 256 204" stroke="#120a08" stroke-width="3" fill="none"/>
+      </g>
+      <path d="M196 214 Q192 244 186 252 Q200 260 214 252 Q208 244 204 214" fill="#6e4224" opacity=".55"/>
+      <ellipse cx="142" cy="250" rx="18" ry="10" fill="#d0685a" opacity=".22"/>
+      <ellipse cx="258" cy="250" rx="18" ry="10" fill="#d0685a" opacity=".22"/>
+      <g transform="translate(200 284)">
+        <ellipse id="mouthOpen" cx="0" cy="4" rx="21" ry="2" fill="#4a1414"/>
+        <g clip-path="url(#mouthClip)">
+          <rect x="-16" y="-2" width="32" height="7" rx="2" fill="#fbf7ef"/>
+          <ellipse cx="0" cy="16" rx="12" ry="7" fill="#c2464c"/>
+        </g>
+        <path d="M-24 2 Q-12 -8 0 -3 Q12 -8 24 2 Q12 4 0 3 Q-12 4 -24 2 Z" fill="#9c3a3f"/>
+        <path id="lowerLip" d="M-22 4 Q0 18 22 4 Q0 9 -22 4 Z" fill="#b14a4f"/>
+      </g>
+    </g>
+  </svg>
+
+  <div id="badge"><span class="dot"></span><span id="badgeText"></span></div>
+</div>
+<div id="unlock"></div>
+<div id="status"></div>
+<script src="config.js"></script>
+<script src="js/strings.js"></script>
+<script src="js/bus.js"></script>
+<script src="js/golow-api.js"></script>
+<script src="js/host.js"></script>
+</body>
+</html>
