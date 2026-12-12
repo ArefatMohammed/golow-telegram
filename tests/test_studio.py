@@ -206,3 +206,14 @@ def test_scripts_and_styles_are_revalidated_so_a_deploy_reaches_obs_at_once(stud
             assert r.status_code == 200 and r.headers["cache-control"] == "no-cache", path
             # Unchanged files cost a 304, not a download.
             assert c.get(path, headers={"If-None-Match": r.headers["etag"]}).status_code == 304, path
+
+
+def test_pages_link_scripts_by_content_hash_so_cloudflare_cannot_serve_an_old_copy(studio_settings, bot):
+    import re
+
+    with make_client(studio_settings, bot, host=studio_settings.studio_host) as c:
+        html = c.get("/login").text
+        refs = re.findall(r'(?:src|href)="((?:js|css)/[^"]+)"', html)
+        assert refs and all(re.search(r"\?v=[0-9a-f]{10}$", ref) for ref in refs), refs
+        for ref in refs:
+            assert c.get("/" + ref).status_code == 200, ref
