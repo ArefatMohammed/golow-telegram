@@ -21,10 +21,16 @@ def miniapp_link(base_url: str, start: str | None = None) -> str:
     return f"{base_url}?start={start}" if start and START_PAYLOAD.match(start) else base_url
 
 
-def open_app(base_url: str, lang: Lang, start: str | None = None) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=TEXTS[lang]["open_button"], web_app=WebAppInfo(url=miniapp_link(base_url, start)))]]
-    )
+def open_app(base_url: str, lang: Lang, start: str | None = None, tutorial_url: str | None = None) -> InlineKeyboardMarkup:
+    """"Open GOLOW" (the Mini App), and under it "Watch tutorial" (YouTube) when a tutorial link is configured."""
+    rows = [[InlineKeyboardButton(text=TEXTS[lang]["open_button"], web_app=WebAppInfo(url=miniapp_link(base_url, start)))]]
+    if tutorial_url:
+        rows.append([InlineKeyboardButton(text=TEXTS[lang]["tutorial_button"], url=tutorial_url)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def tutorial(tutorial_url: str, lang: Lang) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=TEXTS[lang]["tutorial_button"], url=tutorial_url)]])
 
 
 def share_phone(lang: Lang) -> ReplyKeyboardMarkup:

@@ -12,6 +12,8 @@ COPY requirements-dev.txt .
 RUN pip install -r requirements-dev.txt
 COPY golow_telegram ./golow_telegram
 COPY tests ./tests
+# Config checks only (e.g. nginx must overwrite X-Forwarded-For); not part of the runtime image.
+COPY deploy ./deploy
 RUN python -m pytest -q
 
 FROM base AS runtime
