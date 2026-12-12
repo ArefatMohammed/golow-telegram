@@ -217,3 +217,16 @@ def test_pages_link_scripts_by_content_hash_so_cloudflare_cannot_serve_an_old_co
         assert refs and all(re.search(r"\?v=[0-9a-f]{10}$", ref) for ref in refs), refs
         for ref in refs:
             assert c.get("/" + ref).status_code == 200, ref
+
+
+def test_overlay_has_the_placeable_showcase_and_qr_code():
+    from golow_telegram.studio import STATIC
+
+    html = (STATIC / "overlay.html").read_text()
+    assert 'id="showcase"' in html and 'id="qrFree"' in html and "<script>" not in html
+    js = (STATIC / "js" / "overlay.js").read_text()
+    for motion in ("spin", "pedestal", "carousel", "float", "swing", "pulse", "orbit", "still"):
+        assert f'"{motion}"' in js
+    panel = (STATIC / "index.html").read_text()
+    assert 'id="scMotion"' in panel and 'id="qrSize"' in panel and 'id="qrPresets"' in panel
+    assert 'motion: "spin"' in js and 'value="spin">Rotating (3D, default)' in panel  # rotating is the default

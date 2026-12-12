@@ -13,6 +13,7 @@ window.GolowText = {
   noWinner: { am: "ልዩ አሸናፊ ዋጋ የለም", en: "No unique winning bid" },
   cancelled: { am: "ጨረታው ተሰርዟል", en: "Auction cancelled" },
   go: { am: "ተጫረቱ!", en: "Bid now!" },
+  qrScan: { am: "ይቃኙና ይጫረቱ", en: "Scan to bid" },
   pickAuction: "Pick an auction in the control panel",
   ctaDefault: "አሁኑኑ ይጫረቱ! | Bid now on golow.et",
   // New GOLOW users (name = first name + last initial, from the server).
