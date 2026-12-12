@@ -153,8 +153,10 @@
       <div class="grid2">
         <div><label for="scMotion">Product motion</label>
           <select id="scMotion">
+            <option value="spin">Rotating (3D, default)</option>
+            <option value="pedestal">Rotating on a glowing turntable</option>
+            <option value="carousel">3D carousel of all photos</option>
             <option value="float">Floating</option>
-            <option value="spin">Rotating (3D turntable)</option>
             <option value="swing">Swinging</option>
             <option value="orbit">Floating + turning</option>
             <option value="pulse">Pulsing</option>
@@ -178,6 +180,7 @@
       </div>
       <div class="switches">
         <button type="button" class="sw on" role="switch" aria-checked="true" id="scGallery"><span class="knob"></span>Cycle product photos</button>
+        <button type="button" class="sw on" role="switch" aria-checked="true" id="scSparkles"><span class="knob"></span>Sparkles</button>
         <button type="button" class="sw on" role="switch" aria-checked="true" id="qrCaption"><span class="knob"></span>QR caption</button>
       </div>
       <label>Put the QR code</label>

@@ -374,9 +374,9 @@
 
   // ---------- product showcase and free QR code (placeable: move and resize) ----------
   var portrait = !(window.GolowPlatform && window.GolowPlatform.landscape);
-  var MOTIONS = ["float", "spin", "swing", "pulse", "orbit", "still"], FRAMES = ["card", "circle", "glow", "none"];
+  var MOTIONS = ["spin", "pedestal", "carousel", "float", "swing", "pulse", "orbit", "still"], FRAMES = ["card", "circle", "glow", "none"];
   var place = {
-    showcase: { show: false, motion: "float", frame: "card", x: 50, y: portrait ? 50 : 55, size: portrait ? 640 : 560, gallery: true },
+    showcase: { show: false, motion: "spin", frame: "card", x: 50, y: portrait ? 50 : 55, size: portrait ? 640 : 560, gallery: true, sparkles: true },
     qrfree: { show: false, x: portrait ? 80 : 88, y: portrait ? 60 : 62, size: portrait ? 240 : 220, caption: true }
   };
   ["showcase", "qrfree"].forEach(function (k) {
@@ -394,6 +394,7 @@
       if (MOTIONS.indexOf(d.motion) >= 0) out.motion = d.motion;
       if (FRAMES.indexOf(d.frame) >= 0) out.frame = d.frame;
       if (typeof d.gallery === "boolean") out.gallery = d.gallery;
+      if (typeof d.sparkles === "boolean") out.sparkles = d.sparkles;
     } else if (typeof d.caption === "boolean") out.caption = d.caption;
     return out;
   }
@@ -415,12 +416,25 @@
     front.classList.add("fade");
     setTimeout(function () { front.src = url; back.src = url; front.classList.remove("fade"); }, front.getAttribute("src") ? 450 : 0);
   }
+  /** Carousel: 4 to 6 faces on a 3D ring, filled with the auction's photos (repeated when there are few). */
+  function renderRing(urls) {
+    var ring = $("scRing"), n = Math.max(4, Math.min(6, urls.length)), key = n + "|" + urls.join();
+    if (ring.getAttribute("data-key") === key) return;
+    ring.setAttribute("data-key", key);
+    var html = "";
+    for (var i = 0; i < n; i++) {
+      html += '<img alt="" src="' + esc(urls[i % urls.length]) + '" style="transform: rotateY(' + (i * 360 / n) + "deg) translateZ(calc(var(--size) * " + (n > 4 ? 0.46 : 0.38) + '))">';
+    }
+    ring.innerHTML = html;
+  }
   function renderShowcase() {
     var p = place.showcase, el = $("showcase"), urls = productUrls();
     position(el, p);
-    el.className = "place showcase m-" + p.motion + " f-" + p.frame + (p.show && urls.length ? "" : " hidden") + (el.classList.contains("dragging") ? " dragging" : "");
+    el.className = "place showcase m-" + p.motion + " f-" + p.frame + (p.sparkles === false ? " nosparks" : "") + (p.show && urls.length ? "" : " hidden") + (el.classList.contains("dragging") ? " dragging" : "");
     clearInterval(gallery.timer);
     if (!urls.length) return;
+    renderRing(urls);
+    if (p.motion === "carousel") return;
     if (urls.join() !== gallery.urls.join()) { gallery.urls = urls; gallery.i = 0; }
     showPhoto(urls[gallery.i % urls.length]);
     if (p.gallery && urls.length > 1) gallery.timer = setInterval(function () { gallery.i++; showPhoto(gallery.urls[gallery.i % gallery.urls.length]); }, 6000);

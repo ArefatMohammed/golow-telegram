@@ -141,8 +141,10 @@ and `?bg=` in the overlay link:
 
 The **Product showcase & QR code** card puts two things anywhere on the canvas, at any size:
 
-- **Product showcase**: the on-air auction's photo, big in the main space, *floating*, *rotating* (3D turntable),
-  *swinging*, *floating + turning*, *pulsing* or still, in a white card, gold circle, gold glow or no frame (for
+- **Product showcase**: the on-air auction's photo, big in the main space. It *rotates* by default (a 3D turntable
+  that slows when the front faces the camera, with a shine, a floor reflection and sparkles), or turns on a *glowing
+  turntable*, spins all its photos on a *3D carousel*, or is *floating*, *swinging*, *floating + turning*, *pulsing* or
+  still, in a white card, gold circle, gold glow or no frame (for
   cut-out product photos). With several photos it cycles through them every 6 s.
 - **Free QR code**: the bid QR code (opens this auction in the GOLOW bot) on its own, with an optional caption.
   The QR code on the bid-now banner still works as before.

@@ -197,7 +197,7 @@
   // Product showcase and free QR code: placeable on the canvas (the preview can drag them too).
   var P0 = P.all[platform], portraitCanvas = P0.h > P0.w;
   var PLACE_DEFAULT = {
-    showcase: { show: false, motion: "float", frame: "card", x: 50, y: portraitCanvas ? 50 : 55, size: portraitCanvas ? 640 : 560, gallery: true },
+    showcase: { show: false, motion: "spin", frame: "card", x: 50, y: portraitCanvas ? 50 : 55, size: portraitCanvas ? 640 : 560, gallery: true, sparkles: true },
     qrfree: { show: false, x: portraitCanvas ? 80 : 88, y: portraitCanvas ? 60 : 62, size: portraitCanvas ? 240 : 220, caption: true }
   };
   var placed = {};
@@ -209,6 +209,7 @@
   function renderPlaceControls() {
     setOn("scShow", !!placed.showcase.show); setOn("qrShow", !!placed.qrfree.show);
     setOn("scGallery", placed.showcase.gallery !== false); setOn("qrCaption", placed.qrfree.caption !== false);
+    setOn("scSparkles", placed.showcase.sparkles !== false);
     $("scMotion").value = placed.showcase.motion; $("scFrame").value = placed.showcase.frame;
     Object.keys(SL).forEach(function (id) { var s = SL[id], v = placed[s[0]][s[1]]; $(id).value = v; $(id + "V").textContent = Math.round(v) + s[2]; });
   }
@@ -224,6 +225,7 @@
     changePlace("qrfree", { show: !placed.qrfree.show }, "Free QR code " + (placed.qrfree.show ? "hidden" : "shown"));
   });
   $("scGallery").addEventListener("click", function () { changePlace("showcase", { gallery: !(placed.showcase.gallery !== false) }); });
+  $("scSparkles").addEventListener("click", function () { changePlace("showcase", { sparkles: !(placed.showcase.sparkles !== false) }); });
   $("qrCaption").addEventListener("click", function () { changePlace("qrfree", { caption: !(placed.qrfree.caption !== false) }); });
   $("scMotion").addEventListener("change", function () { changePlace("showcase", { motion: this.value }, "Product motion: " + this.options[this.selectedIndex].text); });
   $("scFrame").addEventListener("change", function () { changePlace("showcase", { frame: this.value }, "Product frame: " + this.options[this.selectedIndex].text); });
