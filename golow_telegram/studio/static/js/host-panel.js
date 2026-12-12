@@ -10,13 +10,13 @@
 
   var VOICE = { addis: "Addis AI", azure: "Azure", browser: "browser voice (not captured by OBS)" };
   var CHARS = host.characters || [];
-  var LOOK = { photo: "AI photo", abel: "presenter in a suit", hana: "glasses, natural hair", golo: "robot mascot" };
+  var LOOK = { selam: "traditional dress", abel: "presenter in a suit", hana: "natural hair, friendly", meron: "news anchor", golo: "robot mascot (drawn)" };
   function charName(id) { var c = CHARS.filter(function (x) { return x.id === id; })[0]; return c ? c.name : id; }
   function heading(id) { $("hostName").textContent = charName(id) + " · " + ({ am: "Amharic", en: "English", mix: "Amharic + English" }[host.language] || ""); }
   $("hostInfo").textContent = "Voice: Amharic " + (VOICE[(host.voices || {}).am] || "—") + ", English " + (VOICE[(host.voices || {}).en] || "—");
   $("hBrain").textContent = host.brain || "—";
   $("hBrain").title = "Set HOST_BRAIN (claude, addis or templates) and the API keys on the server. A failed AI call falls back to the next one, then to the templates.";
-  $("hChar").innerHTML = CHARS.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + " — " + esc(LOOK[c.look] || c.look) + "</option>"; }).join("");
+  $("hChar").innerHTML = CHARS.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + " — " + esc(LOOK[c.id] || c.look) + "</option>"; }).join("");
 
   function cmd(action, data) { Bus.send("host:cmd", Object.assign({ action: action }, data || {})); }
   function log(text) { Bus.send("evt", { kind: "host", text: text }); }

@@ -263,3 +263,15 @@ body.checker { background: repeating-conic-gradient(#2a2a33 0 25%, #1c1c22 0 50%
 .bg.studio .logo { left: 50%; top: 42%; translate: -50% -50%; font-size: 220px; font-weight: 900; letter-spacing: .04em; color: rgba(255, 255, 255, .05);
   -webkit-text-stroke: 3px rgba(255, 184, 0, .18); }
 @keyframes sweep { 0%, 100% { transform: rotate(calc(var(--a) - 8deg)); } 50% { transform: rotate(calc(var(--a) + 8deg)); } }
+
+/* Photo studio sets (img/set-*.webp, AI-generated stock): opaque backdrops with a slow camera drift and a light sweep,
+ * darkened at the top and bottom so the card and banner stay readable. */
+.bg .set { inset: -3%; background: center / cover no-repeat; animation: drift 40s ease-in-out infinite alternate; }
+.bg.newsroom .set { background-image: url("../img/set-newsroom.webp"); background-position: 50% 55%; }
+.bg.stage .set { background-image: url("../img/set-stage.webp"); background-position: 50% 40%; }
+.bg.podium .set { background-image: url("../img/set-podium.webp"); background-position: 50% 60%; }
+.bg.showroom .set { background-image: url("../img/set-showroom.webp"); background-position: 50% 70%; }
+.bg .shade { inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .55) 0%, transparent 22%, transparent 66%, rgba(0, 0, 0, .6) 100%); }
+.bg .sweep { inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .10) 48%, transparent 60%); background-size: 300% 100%; animation: sweeplight 9s linear infinite; mix-blend-mode: screen; }
+@keyframes drift { from { transform: scale(1.04) translate(-1%, 0); } to { transform: scale(1.1) translate(1%, -1%); } }
+@keyframes sweeplight { from { background-position: 150% 0; } to { background-position: -150% 0; } }

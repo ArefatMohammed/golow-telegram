@@ -42,7 +42,7 @@ See [.env.example](.env.example). **`ENVIRONMENT=dev|prod` picks every GOLOW add
 | `GOLOW_TUTORIAL_YOUTUBE_URL` | How-to-use video behind the "📺 Watch tutorial" button (under Open GOLOW on /start, /help and after linking) and `/tutorial`. Default `https://youtu.be/ay50HplC3Uc`; empty hides it; only https YouTube links are accepted. The website's Mini App reads the same variable. |
 | `HOST_BRAIN` | Who writes the AI host's lines: `claude`, `addis` (Addis AI, no Claude needed) or `templates`. Empty: Claude if its key is set, else Addis AI, else templates. A failed call tries the other AI, then the templates |
 | `ANTHROPIC_API_KEY` | Claude for the AI host's lines (`HOST_CLAUDE_MODEL`, default `claude-opus-5-5`; `HOST_CLAUDE_EFFORT`, default `low`) |
-| `HOST_CHARACTER`, `HOST_NAME`, `HOST_LANGUAGE` | Character on stream at start: `selam` (default), `abel`, `hana` or `golo`; `HOST_NAME` renames it; language `am` (default), `en` or `mix` |
+| `HOST_CHARACTER`, `HOST_NAME`, `HOST_LANGUAGE` | Character on stream at start: `selam` (default), `abel`, `hana`, `meron` or `golo`; `HOST_NAME` renames it; language `am` (default), `en` or `mix` |
 | `HOST_TTS_AMHARIC`, `HOST_TTS_ENGLISH` | AI host voice: `addis`, `azure` or `browser`. Empty: the first provider with a key, else `browser` |
 | `ADDIS_API_KEY`, `ADDIS_VOICE_ID`, `ADDIS_TEMPERATURE` | Addis AI: the Amharic voice and, with `HOST_BRAIN=addis` or no Claude key, the lines (Addis-፩-አሌፍ). `ADDIS_VOICE_ID` overrides every character's own voice |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_VOICE_AM`, `AZURE_VOICE_EN` | Azure Speech voices (Amharic and English) |
@@ -92,9 +92,11 @@ photoreal, AI-generated presenter (not a real person; `?look=cartoon` for the dr
 auction with lip sync and word-by-word captions.
 
 - **Characters** (`studio/characters.py`, picker in the AI host card, switches live; `?character=` pins one source):
-  *Selam* (the AI photo), *Abel* (presenter in a suit), *Hana* (glasses, natural hair) and *GOLO* (gold robot mascot).
-  Each has its own personality line in the prompt, Addis AI and Azure voices, browser-voice pitch and caption colour.
-  All are invented; none depicts a real person.
+  *Selam* (traditional dress), *Abel* (presenter in a suit), *Hana* (natural hair) and *Meron* (news anchor), all
+  photoreal, plus *GOLO* (a drawn gold robot mascot). Each has its own personality line in the prompt, Addis AI and
+  Azure voices, browser-voice pitch, caption colour and, for the photos, where its mouth is (lip sync).
+  None depicts a real person: Abel, Hana and Meron are AI-generated images from Freepik's free AI stock
+  (cut out for OBS); keep Freepik's licence terms in mind (attribution: "Image by Freepik").
 
 - **What she says**: a line when the auction starts, as bids come in (at most every 25 s), at 30/10/5/2/1 min and 30/10 s
   left (time-based auctions), at 10 bids left (break-even auctions), when bidding closes, the result (winner and
@@ -126,8 +128,14 @@ and `?bg=` in the overlay link:
 - **Product card** (`?card=`): `classic` (glass card), `spotlight` (big product photo), `minimal` (slim strip),
   `ticket` (gold price tag) or `neon` (night).
 - **Background** (`?bg=`): `none` (camera only), `vignette` (darker edges, easier to read), `frame` (gold frame),
-  `tibeb` (Ethiopian woven border), `bokeh` (floating gold lights) or `studio` (an opaque studio set for streams
-  without a camera: it covers the camera).
+  `tibeb` (Ethiopian woven border), `bokeh` (floating gold lights), or an opaque studio set for streams without a
+  camera (it covers the camera): `studio` (drawn lights), `newsroom` (TV desk and city skyline), `stage` (red carpet
+  and spotlights), `podium` (neon podium) or `showroom` (orange product stage). The photo sets are AI-generated
+  Freepik stock images (`studio/static/img/set-*.webp`) with a slow camera drift.
+- **Background music** (**Sound** card, or `?music=` on the overlay link): `lounge`, `upbeat`, `ethio` (tizita scale
+  on a 6/8 kebero groove), `suspense`, or `track` for your own licensed `studio/static/sounds/music.mp3`. It is made
+  live in the browser (no files, nothing to license), plays inside the overlay so OBS captures it, gets quieter
+  while the AI host talks, and only one overlay per OBS plays it. `?music=off` silences a source.
 
 ## Run
 

@@ -17,15 +17,18 @@ body.standby #stage { opacity: .55; }
 #avatar { width: 100%; display: block; transform-origin: 50% 100%; animation: breathe 4.5s ease-in-out infinite; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
 #avatar.talking { animation: breathe 4.5s ease-in-out infinite, bob .9s ease-in-out infinite; }
 
-#photo { position: relative; width: 100%; aspect-ratio: 3 / 4; transform-origin: 50% 100%; animation: breathe 4.5s ease-in-out infinite; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+#photo { --mx: 46.3%; --my: 45.7%; --gw: 12.6%; position: relative; width: 100%; aspect-ratio: 3 / 4; transform-origin: 50% 100%; animation: breathe 4.5s ease-in-out infinite; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
 #photo.talking { animation: breathe 4.5s ease-in-out infinite, bob 1.6s ease-in-out infinite; }
 #photo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
 #photo .base { -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%); mask-image: linear-gradient(to bottom, #000 82%, transparent 100%); }
-/* Mouth: the lower jaw (masked copy of the photo) slides down over a dark gap. Tuned to img/host.webp. */
-#photo .gap { position: absolute; left: 40%; width: 12.6%; top: 45.7%; height: 0; border-radius: 50%; background: #2a0c0e; filter: blur(1.2px); }
+/* Mouth: the lower jaw (masked copy of the photo) slides down over a dark gap. Each photo character sets where its
+ * mouth is (--mx centre, --my line between the lips, --gw opening width; characters.py), so lip sync fits every face. */
+#photo .gap { position: absolute; left: calc(var(--mx) - var(--gw) / 2); width: var(--gw); top: var(--my); height: 0; border-radius: 50%; background: #2a0c0e; filter: blur(1.2px); }
 #photo .jawWrap { position: absolute; inset: 0;
-  -webkit-mask-image: radial-gradient(ellipse 14% 10% at 46.3% 48%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 14% 10% at 46.3% 48%, #000 55%, transparent 100%); }
-#photo .jaw { -webkit-mask-image: linear-gradient(to bottom, transparent 45.5%, #000 46.1%); mask-image: linear-gradient(to bottom, transparent 45.5%, #000 46.1%); }
+  -webkit-mask-image: radial-gradient(ellipse calc(var(--gw) * 1.12) 10% at var(--mx) calc(var(--my) + 2.3%), #000 55%, transparent 100%);
+          mask-image: radial-gradient(ellipse calc(var(--gw) * 1.12) 10% at var(--mx) calc(var(--my) + 2.3%), #000 55%, transparent 100%); }
+#photo .jaw { -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--my) - .2%), #000 calc(var(--my) + .4%));
+          mask-image: linear-gradient(to bottom, transparent calc(var(--my) - .2%), #000 calc(var(--my) + .4%)); }
 body.photo #avatar { display: none; }
 body:not(.photo) #photo { display: none; }
 

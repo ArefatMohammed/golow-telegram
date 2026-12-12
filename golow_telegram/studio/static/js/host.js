@@ -8,7 +8,7 @@
  * and it reports back with host:state (and "evt" lines for the panel's activity log).
  *
  * Layout: ?side=left|right|center &size=440 &bottom= &edge= &captions=0 &look=cartoon &flip=1 &textflip=1 &debug=1
- * Character: ?character=selam|abel|hana|golo pins one; otherwise the panel's choice (host:cmd character).
+ * Character: ?character=selam|abel|hana|meron|golo pins one; otherwise the panel's choice (host:cmd character).
  */
 (function () {
   "use strict";
@@ -17,7 +17,7 @@
   var Art = window.GolowHostArt;
   var CHARS = {};
   (cfg.characters || []).forEach(function (c) { CHARS[c.id] = c; });
-  if (!CHARS.selam) CHARS.selam = { id: "selam", name: "Selam", look: "photo", gender: "female", pitch: 1.1, rate: 1.03, accent: "#f5b81c" };
+  if (!CHARS.selam) CHARS.selam = { id: "selam", name: "Selam", look: "photo", gender: "female", pitch: 1.1, rate: 1.03, accent: "#f5b81c", photo: "img/host.webp", mouth: [46.3, 45.7, 12.6] };
   var q = new URLSearchParams(location.search);
   var $ = function (id) { return document.getElementById(id); };
   var preview = G.isPreview;
@@ -54,14 +54,20 @@
   var pinnedChar = CHARS[q.get("character")] ? q.get("character") : null;
   var char = CHARS.selam;
 
-  /** Shows a character: Selam's photo (or her cartoon with ?look=cartoon) or one of the drawn characters. */
+  /** Shows a character: its AI-generated photo (Selam's cartoon with ?look=cartoon) or the drawn GOLO robot. */
   function applyCharacter(id) {
     var c = CHARS[pinnedChar || id] || CHARS[cfg.character] || CHARS.selam;
     var talking = avatar && avatar.classList.contains("talking");
     char = c;
-    PHOTO = c.look === "photo" && !CARTOON;
+    PHOTO = c.look === "photo" && !(CARTOON && c.id === "selam");
     var svg = c.look === "photo" ? selamCartoon : (Art && Art.svg(c.look, c.accent)) || selamCartoon;
     $("avatar").innerHTML = svg;
+    if (c.look === "photo" && c.photo) {
+      var ph = $("photo");
+      ph.querySelectorAll("img").forEach(function (img) { if (img.getAttribute("src") !== c.photo) img.setAttribute("src", c.photo); });
+      var m = c.mouth || [46.3, 45.7, 12.6];
+      ph.style.setProperty("--mx", m[0] + "%"); ph.style.setProperty("--my", m[1] + "%"); ph.style.setProperty("--gw", m[2] + "%");
+    }
     document.body.classList.toggle("photo", PHOTO);
     document.body.setAttribute("data-character", c.id);
     avatar = PHOTO ? $("photo") : $("avatar");

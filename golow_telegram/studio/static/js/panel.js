@@ -180,6 +180,20 @@
   $("lookBg").addEventListener("change", function () { sendLook("Background: " + this.options[this.selectedIndex].text + (this.value === "studio" ? " (covers the camera)" : "")); });
   setTimeout(function () { sendLook(); }, 600);
 
+  // Background music (made in the overlay; see js/music.js).
+  var music = { style: "off", volume: 0.5 };
+  try { Object.assign(music, JSON.parse(G.lsGet("golow.music") || "{}") || {}); } catch (e) { /* defaults */ }
+  $("musicStyle").value = music.style; $("musicVol").value = music.volume;
+  function sendMusic(what) {
+    music = { style: $("musicStyle").value, volume: Number($("musicVol").value) };
+    G.lsSet("golow.music", JSON.stringify(music));
+    Bus.send("music", music);
+    if (what) log("show", what);
+  }
+  $("musicStyle").addEventListener("change", function () { sendMusic("Background music: " + this.options[this.selectedIndex].text); });
+  $("musicVol").addEventListener("change", function () { sendMusic("Music volume " + Math.round(this.value * 100) + "%"); });
+  setTimeout(function () { sendMusic(); }, 700);
+
   $("ctaSet").addEventListener("click", function () { if (!toggles.cta) { toggles.cta = true; setOn("tCta", true); } sendCta(); log("show", "Banner: " + $("ctaText").value); });
   $("bHype").addEventListener("click", function () { Bus.send("hype", { seconds: 10 }); log("show", "Hype countdown"); });
   $("bTest").addEventListener("click", function () { Bus.send("testbid", {}); log("show", "Test bid alert"); });

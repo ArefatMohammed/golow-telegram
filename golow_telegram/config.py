@@ -98,7 +98,7 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     host_claude_model: str = "claude-opus-5-5"
     host_claude_effort: Literal["low", "medium", "high"] = "low"
-    #: The character on stream at start (selam, abel, hana or golo; the panel can switch live) and the language:
+    #: The character on stream at start (selam, abel, hana, meron or golo; the panel switches live) and the language:
     #: am, en or mix (alternates; replies follow the viewer's language). HOST_NAME renames that character.
     host_character: str = "selam"
     host_name: str = ""

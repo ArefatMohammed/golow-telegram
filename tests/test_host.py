@@ -304,3 +304,20 @@ async def test_each_character_has_its_own_voice(settings):
     assert b"en-US-AndrewNeural" in azure.calls[0].request.content
     await HostVoice(s.model_copy(update={"addis_voice_id": "am-roba"})).speak("ሰላም", "hana")  # the override wins
     assert __import__("json").loads(addis.calls[-1].request.content)["voice_id"] == "am-roba"
+
+
+def test_photo_characters_have_their_pictures_and_mouths():
+    from golow_telegram.studio.characters import CHARACTERS
+
+    assert set(CHARACTERS) == {"selam", "abel", "hana", "meron", "golo"}
+    for c in CHARACTERS.values():
+        if c.look == "photo":
+            assert (STATIC / c.photo).is_file(), c.photo
+            x, y, w = c.mouth
+            assert 30 < x < 70 and 30 < y < 70 and 8 < w < 25
+        else:
+            assert c.look == "golo" and not c.photo
+        assert c.public()["accent"].startswith("#")
+    for name in ("newsroom", "stage", "podium", "showroom"):
+        assert (STATIC / "img" / f"set-{name}.webp").is_file()
+    assert (STATIC / "js" / "music.js").is_file()

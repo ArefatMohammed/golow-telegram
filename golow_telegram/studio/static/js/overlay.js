@@ -333,7 +333,7 @@
 
   // ---------- look: product card template and background overlay ----------
   var CARDS = ["classic", "spotlight", "minimal", "ticket", "neon"];
-  var BGS = ["none", "vignette", "frame", "tibeb", "bokeh", "studio"];
+  var BGS = ["none", "vignette", "frame", "tibeb", "bokeh", "studio", "newsroom", "stage", "podium", "showroom"];
   var look = { card: "classic", bg: "none" };
   try { Object.assign(look, JSON.parse(G.lsGet("golow.look") || "{}") || {}); } catch (e) { /* defaults */ }
   // A scene link can pin its own look (e.g. a second scene with the studio background): ?card= &bg=
@@ -341,6 +341,8 @@
   if (pinned.card) look.card = params.get("card");
   if (pinned.bg) look.bg = params.get("bg");
 
+  // Photo studio sets (AI-generated stock images in img/set-*.webp): opaque, for streams without a camera.
+  var SETS = { newsroom: 1, stage: 1, podium: 1, showroom: 1 };
   function applyLook() {
     var card = $("card");
     CARDS.forEach(function (c) { card.classList.toggle("tpl-" + c, c === look.card); });
@@ -350,6 +352,7 @@
     if (kind === "frame") html = '<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>';
     else if (kind === "tibeb") html = '<i class="band top"></i><i class="band bottom"></i><i class="side l"></i><i class="side r"></i>';
     else if (kind === "studio") html = '<i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><i class="floor"></i><i class="logo">GOLOW</i>';
+    else if (SETS[kind]) html = '<i class="set"></i><i class="sweep"></i><i class="shade"></i>';
     else if (kind === "bokeh") {
       // Fixed pseudo-random layout, so every source looks the same and nothing jumps on a re-render.
       for (var i = 0; i < 26; i++) {
@@ -373,7 +376,7 @@
     Bus.send("state", {
       auctionId: state.id, title: a ? a.title : null, count: state.count, target: state.target,
       status: a ? a.status : null, endsAt: a ? a.endsAt : null, rate: rate.count(), done: state.done, cardOn: state.cardOn,
-      welcomeOn: welcome.on, welcomeStatus: welcome.status, look: look
+      welcomeOn: welcome.on, welcomeStatus: welcome.status, look: look, music: window.GolowMusic ? window.GolowMusic.state() : null
     });
   }
   setInterval(heartbeat, 3000);
