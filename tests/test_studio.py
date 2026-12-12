@@ -197,3 +197,12 @@ def test_qr_code_opens_the_auction_in_the_bot(studio_settings, bot):
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and b"<svg" in r.content
         js = c.get(f"/studio/config.js?key={key}").text
     assert '"environment": "dev"' in js and '"botUsername": "GolowBidDevBot"' in js
+
+
+def test_scripts_and_styles_are_revalidated_so_a_deploy_reaches_obs_at_once(studio_settings, bot):
+    with make_client(studio_settings, bot, host=studio_settings.studio_host) as c:
+        for path in ("/js/panel.js", "/js/host-panel.js", "/css/panel.css"):
+            r = c.get(path)
+            assert r.status_code == 200 and r.headers["cache-control"] == "no-cache", path
+            # Unchanged files cost a 304, not a download.
+            assert c.get(path, headers={"If-None-Match": r.headers["etag"]}).status_code == 304, path

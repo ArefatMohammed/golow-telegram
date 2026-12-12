@@ -351,6 +351,17 @@ class StudioHostMiddleware:
         await self.app(scope, receive, send)
 
 
+class _RevalidatedFiles(StaticFiles):
+    """Scripts and styles: every browser, OBS browser source and Cloudflare checks for a newer copy on each load
+    (a tiny 304 when unchanged). Without this, Cloudflare's 4-hour default kept the old panel and scenes running
+    for hours after a deploy (no AI host link, new card templates not applied)."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed, brain: HostBrain | None = None, voice: HostVoice | None = None) -> None:
     app.state.studio_signed_out = _SignedOut()
     brain = brain or HostBrain(settings)
@@ -360,5 +371,6 @@ def mount(app: FastAPI, settings: Settings, api: GolowApi, feed: NewUserFeed, br
     app.include_router(build_router(settings, api, feed, brain, voice))
     for folder in ("js", "css", "sounds", "img"):
         (STATIC / folder).mkdir(exist_ok=True)
-        app.mount(f"/studio/{folder}", StaticFiles(directory=STATIC / folder), name=f"studio-{folder}")
+        files = _RevalidatedFiles if folder in ("js", "css") else StaticFiles
+        app.mount(f"/studio/{folder}", files(directory=STATIC / folder), name=f"studio-{folder}")
     app.add_middleware(StudioHostMiddleware, host=settings.studio_host)
