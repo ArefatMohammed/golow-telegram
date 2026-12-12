@@ -1,0 +1,62 @@
+/* host.html: the AI host as a transparent OBS Browser Source (canvas from ?platform=, like the other scenes).
+ * Sits above the platform's bottom safe area; move it with ?side=left|right|center&size=&bottom=&edge=. */
+:root { --gold: #f5b81c; --gold2: #ffd766; --size: 440px; }
+html, body { margin: 0; width: var(--w, 1080px); height: var(--h, 1920px); background: transparent; overflow: hidden;
+  font-family: "Noto Sans Ethiopic", "Inter", "Nyala", system-ui, sans-serif; }
+body.checker { background: repeating-conic-gradient(#1c1a24 0 25%, #24212e 0 50%) 0 0 / 40px 40px; }
+
+#stage { position: absolute; bottom: var(--bottom, var(--safe-bottom, 40px)); width: var(--size); }
+#stage.left { left: var(--edge, var(--safe-left, 20px)); }
+#stage.right { right: var(--edge, var(--safe-right, 20px)); }
+#stage.center { left: 50%; transform: translateX(-50%); }
+body.standby #stage { opacity: .55; }
+
+@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.008) translateY(-2px); } }
+@keyframes bob { 0%,100% { rotate: 0deg; } 30% { rotate: -1.2deg; } 70% { rotate: 1deg; } }
+
+#avatar { width: 100%; display: block; transform-origin: 50% 100%; animation: breathe 4.5s ease-in-out infinite; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+#avatar.talking { animation: breathe 4.5s ease-in-out infinite, bob .9s ease-in-out infinite; }
+
+#photo { --mx: 46.3%; --my: 45.7%; --gw: 12.6%; position: relative; width: 100%; aspect-ratio: 3 / 4; transform-origin: 50% 100%; animation: breathe 4.5s ease-in-out infinite; filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+#photo.talking { animation: breathe 4.5s ease-in-out infinite, bob 1.6s ease-in-out infinite; }
+#photo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; }
+#photo .base { -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%); mask-image: linear-gradient(to bottom, #000 82%, transparent 100%); }
+/* Mouth: the lower jaw (masked copy of the photo) slides down over a dark gap. Each photo character sets where its
+ * mouth is (--mx centre, --my line between the lips, --gw opening width; characters.py), so lip sync fits every face. */
+#photo .gap { position: absolute; left: calc(var(--mx) - var(--gw) / 2); width: var(--gw); top: var(--my); height: 0; border-radius: 50%; background: #2a0c0e; filter: blur(1.2px); }
+#photo .jawWrap { position: absolute; inset: 0;
+  -webkit-mask-image: radial-gradient(ellipse calc(var(--gw) * 1.12) 10% at var(--mx) calc(var(--my) + 2.3%), #000 55%, transparent 100%);
+          mask-image: radial-gradient(ellipse calc(var(--gw) * 1.12) 10% at var(--mx) calc(var(--my) + 2.3%), #000 55%, transparent 100%); }
+#photo .jaw { -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--my) - .2%), #000 calc(var(--my) + .4%));
+          mask-image: linear-gradient(to bottom, transparent calc(var(--my) - .2%), #000 calc(var(--my) + .4%)); }
+body.photo #avatar { display: none; }
+body:not(.photo) #photo { display: none; }
+
+#badge { position: absolute; bottom: 4%; left: 50%; translate: -50% 0; display: flex; gap: 8px; align-items: center;
+  background: rgba(13,11,20,.82); color: #fff; border: 2px solid var(--gold); border-radius: 999px;
+  padding: 6px 16px; font-weight: 700; font-size: calc(var(--size) * .04); white-space: nowrap; letter-spacing: .02em; }
+#badge .dot { width: .6em; height: .6em; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+#caption { position: absolute; bottom: 98%; width: calc(var(--size) * 1.25); max-width: calc(var(--w, 1080px) - 40px);
+  background: linear-gradient(180deg, rgba(20,16,32,.94), rgba(10,8,18,.94)); color: #fff;
+  border: 3px solid var(--gold); border-radius: 26px; padding: 18px 24px 20px; box-sizing: border-box;
+  font-size: calc(var(--size) * .062); line-height: 1.35; font-weight: 600; text-align: center;
+  opacity: 0; transform: translateY(16px) scale(.97); transition: opacity .25s, transform .25s; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+#caption.show { opacity: 1; transform: none; }
+#stage.left #caption { left: 0; }
+#stage.right #caption { right: 0; }
+#stage.center #caption { left: 50%; margin-left: calc(var(--size) * -.625); }
+#caption::after { content: ""; position: absolute; bottom: -16px; left: calc(var(--size) * .5); translate: -50% 0; border: 14px solid transparent; border-top-color: var(--gold); border-bottom: 0; }
+#stage.right #caption::after { left: auto; right: calc(var(--size) * .5 - 14px); translate: none; }
+#caption .name { display: block; color: var(--gold2); font-size: .62em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+#caption .w { opacity: .25; transition: opacity .12s; }
+#caption .w.on { opacity: 1; }
+body.nocaptions #caption { display: none; }
+
+#unlock { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0,0,0,.6); color: #fff; font: 600 28px system-ui; cursor: pointer; z-index: 9; text-align: center; white-space: pre-line; }
+#unlock.show { display: grid; }
+#status { position: fixed; top: 8px; right: 10px; font: 14px system-ui; color: #fff8; }
+
+/* Drawn characters (js/host-characters.js): the robot's antenna light pulses. */
+#avatar .antenna { animation: antenna 1.6s ease-in-out infinite; }
+@keyframes antenna { 50% { opacity: .45; } }

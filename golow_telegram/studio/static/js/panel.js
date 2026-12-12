@@ -166,6 +166,34 @@
   });
   if (!cfg.botUsername) { $("tQr").disabled = true; $("tQr").title = "Set BOT_USERNAME on the server"; }
 
+  // Product card template and background overlay (kept in this browser; the overlay remembers them too).
+  var look = { card: "classic", bg: "none" };
+  try { Object.assign(look, JSON.parse(G.lsGet("golow.look") || "{}") || {}); } catch (e) { /* defaults */ }
+  $("lookCard").value = look.card; $("lookBg").value = look.bg;
+  function sendLook(what) {
+    look = { card: $("lookCard").value, bg: $("lookBg").value };
+    G.lsSet("golow.look", JSON.stringify(look));
+    Bus.send("look", look);
+    if (what) log("show", what);
+  }
+  $("lookCard").addEventListener("change", function () { sendLook("Product card: " + this.options[this.selectedIndex].text); });
+  $("lookBg").addEventListener("change", function () { sendLook("Background: " + this.options[this.selectedIndex].text + (this.value === "studio" ? " (covers the camera)" : "")); });
+  setTimeout(function () { sendLook(); }, 600);
+
+  // Background music (made in the overlay; see js/music.js).
+  var music = { style: "off", volume: 0.5 };
+  try { Object.assign(music, JSON.parse(G.lsGet("golow.music") || "{}") || {}); } catch (e) { /* defaults */ }
+  $("musicStyle").value = music.style; $("musicVol").value = music.volume;
+  function sendMusic(what) {
+    music = { style: $("musicStyle").value, volume: Number($("musicVol").value) };
+    G.lsSet("golow.music", JSON.stringify(music));
+    Bus.send("music", music);
+    if (what) log("show", what);
+  }
+  $("musicStyle").addEventListener("change", function () { sendMusic("Background music: " + this.options[this.selectedIndex].text); });
+  $("musicVol").addEventListener("change", function () { sendMusic("Music volume " + Math.round(this.value * 100) + "%"); });
+  setTimeout(function () { sendMusic(); }, 700);
+
   $("ctaSet").addEventListener("click", function () { if (!toggles.cta) { toggles.cta = true; setOn("tCta", true); } sendCta(); log("show", "Banner: " + $("ctaText").value); });
   $("bHype").addEventListener("click", function () { Bus.send("hype", { seconds: 10 }); log("show", "Hype countdown"); });
   $("bTest").addEventListener("click", function () { Bus.send("testbid", {}); log("show", "Test bid alert"); });
@@ -272,7 +300,7 @@
 
   function sceneUrl(page, extra) {
     var q = [];
-    if (page === "overlay" && onair) q.push("auction=" + onair);
+    if ((page === "overlay" || page === "host") && onair) q.push("auction=" + onair);
     if (platform !== "tiktok") q.push("platform=" + platform);
     if (sceneKey) q.push("key=" + encodeURIComponent(sceneKey.key));
     if (extra) q.push(extra);
@@ -283,6 +311,7 @@
     $("uOverlay").value = sceneUrl("overlay");
     $("uBoard").value = sceneUrl("board");
     $("uReveal").value = sceneUrl("reveal");
+    $("uHost").value = sceneUrl("host");
     $("uPanel").value = base;
     var p = P.all[platform];
     $("guideCanvas").textContent = p.w + "×" + p.h;

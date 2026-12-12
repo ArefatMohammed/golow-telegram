@@ -159,3 +159,15 @@ details li { margin-bottom: 5px; }
 code { background: #0c0c12; padding: 1px 5px; border-radius: 6px; font-size: 12px; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .box .brand { margin-bottom: 14px; justify-content: space-between; }
+
+/* AI host card */
+.host-now { margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(255, 184, 0, .35); border-radius: 10px; background: rgba(255, 184, 0, .06); min-height: 20px; font-family: "Noto Sans Ethiopic", Inter, sans-serif; }
+.host-now.idle { border-color: #2a2a35; background: #0e0e15; opacity: .75; }
+.host-queue { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.host-queue li { display: flex; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 8px; background: #0e0e15; border: 1px solid #2a2a35; font-size: 13px; }
+.host-queue li span { flex: 1; font-family: "Noto Sans Ethiopic", Inter, sans-serif; }
+.host-queue li.wait { border-color: rgba(255, 184, 0, .45); }
+.host-queue li button { padding: 4px 8px; font-size: 12px; }
+.log .k-host { color: #fcd34d; }
+.log .k-chat { color: #a5b4fc; }
+.host-brain { padding: 9px 11px; border: 1px solid #2a2a35; border-radius: 10px; background: #0e0e15; font-size: 13px; line-height: 1.35; }
