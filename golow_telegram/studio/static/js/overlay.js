@@ -34,6 +34,7 @@
     if (url) { img.onerror = noThumb; img.src = url; img.classList.remove("hidden"); card.classList.remove("nothumb"); }
     else noThumb();
     $("title").textContent = a.title || "GOLOW";
+    if (typeof renderPlaced === "function") renderPlaced();
     $("meta").innerHTML = a.retailPrice != null ? esc(T.retail) + " <b>" + esc(U.money(a.retailPrice, a.currency)) + "</b>" : "";
     $("meta2").innerHTML = esc(T.feePerBid) + " <b>" + esc(U.money(a.tenderFeeAmount, a.currency)) + "</b> · #" + esc(a.shortCode);
     renderCount();
@@ -206,6 +207,7 @@
     ["rules", "message", "winner"].forEach(hide);
     state = { id: id, a: null, count: 0, target: null, done: false, mute: state.mute, cardOn: state.cardOn, closed: false, finalized: false, cancelled: false };
     rate = new U.RateWindow(60000);
+    if (typeof renderPlaced === "function" && place) renderPlaced();
     if (!id) {
       $("card").classList.add("hidden");
       Fx.toast($("toasts"), T.pickAuction, { long: true });
@@ -370,13 +372,136 @@
     applyLook(); heartbeat();
   });
 
+  // ---------- product showcase and free QR code (placeable: move and resize) ----------
+  var portrait = !(window.GolowPlatform && window.GolowPlatform.landscape);
+  var MOTIONS = ["spin", "pedestal", "carousel", "float", "swing", "pulse", "orbit", "still"], FRAMES = ["card", "circle", "glow", "none"];
+  var place = {
+    showcase: { show: false, motion: "spin", frame: "card", x: 50, y: portrait ? 50 : 55, size: portrait ? 640 : 560, gallery: true, sparkles: true },
+    qrfree: { show: false, x: portrait ? 80 : 88, y: portrait ? 60 : 62, size: portrait ? 240 : 220, caption: true }
+  };
+  ["showcase", "qrfree"].forEach(function (k) {
+    try { Object.assign(place[k], JSON.parse(G.lsGet("golow." + k) || "{}") || {}); } catch (e) { /* defaults */ }
+  });
+  function num(v, lo, hi, d) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; }
+  /** Keeps only known settings at sane values (they arrive over the bus). */
+  function clean(kind, d) {
+    var cur = place[kind], out = Object.assign({}, cur);
+    if (typeof d.show === "boolean") out.show = d.show;
+    if (d.x != null) out.x = num(d.x, 0, 100, cur.x);
+    if (d.y != null) out.y = num(d.y, 0, 100, cur.y);
+    if (d.size != null) out.size = num(d.size, kind === "qrfree" ? 80 : 160, kind === "qrfree" ? 800 : 1400, cur.size);
+    if (kind === "showcase") {
+      if (MOTIONS.indexOf(d.motion) >= 0) out.motion = d.motion;
+      if (FRAMES.indexOf(d.frame) >= 0) out.frame = d.frame;
+      if (typeof d.gallery === "boolean") out.gallery = d.gallery;
+      if (typeof d.sparkles === "boolean") out.sparkles = d.sparkles;
+    } else if (typeof d.caption === "boolean") out.caption = d.caption;
+    return out;
+  }
+  function position(el, p) {
+    el.style.setProperty("--x", p.x + "%"); el.style.setProperty("--y", p.y + "%"); el.style.setProperty("--size", p.size + "px");
+  }
+
+  var gallery = { urls: [], i: 0, timer: null };
+  function productUrls() {
+    var a = state.a;
+    if (!a) return [];
+    var list = (a.imageUrls && a.imageUrls.length ? a.imageUrls : []).slice();
+    if (a.imageUrl && list.indexOf(a.imageUrl) < 0) list.unshift(a.imageUrl);
+    return list.filter(function (u) { return typeof u === "string" && /^(https:|data:image\/)/.test(u); }).slice(0, 12);
+  }
+  function showPhoto(url) {
+    var front = $("scImg"), back = $("scBack");
+    if (front.getAttribute("src") === url) return;
+    front.classList.add("fade");
+    setTimeout(function () { front.src = url; back.src = url; front.classList.remove("fade"); }, front.getAttribute("src") ? 450 : 0);
+  }
+  /** Carousel: 4 to 6 faces on a 3D ring, filled with the auction's photos (repeated when there are few). */
+  function renderRing(urls) {
+    var ring = $("scRing"), n = Math.max(4, Math.min(6, urls.length)), key = n + "|" + urls.join();
+    if (ring.getAttribute("data-key") === key) return;
+    ring.setAttribute("data-key", key);
+    var html = "";
+    for (var i = 0; i < n; i++) {
+      html += '<img alt="" src="' + esc(urls[i % urls.length]) + '" style="transform: rotateY(' + (i * 360 / n) + "deg) translateZ(calc(var(--size) * " + (n > 4 ? 0.46 : 0.38) + '))">';
+    }
+    ring.innerHTML = html;
+  }
+  function renderShowcase() {
+    var p = place.showcase, el = $("showcase"), urls = productUrls();
+    position(el, p);
+    el.className = "place showcase m-" + p.motion + " f-" + p.frame + (p.sparkles === false ? " nosparks" : "") + (p.show && urls.length ? "" : " hidden") + (el.classList.contains("dragging") ? " dragging" : "");
+    clearInterval(gallery.timer);
+    if (!urls.length) return;
+    renderRing(urls);
+    if (p.motion === "carousel") return;
+    if (urls.join() !== gallery.urls.join()) { gallery.urls = urls; gallery.i = 0; }
+    showPhoto(urls[gallery.i % urls.length]);
+    if (p.gallery && urls.length > 1) gallery.timer = setInterval(function () { gallery.i++; showPhoto(gallery.urls[gallery.i % gallery.urls.length]); }, 6000);
+  }
+  function renderQr() {
+    var p = place.qrfree, el = $("qrFree"), bot = (G.config && G.config.botUsername) || "";
+    position(el, p);
+    var ok = p.show && state.id && bot;
+    el.classList.toggle("hidden", !ok);
+    el.classList.toggle("nocap", !p.caption);
+    if (!ok) return;
+    var src = "qr.svg?auction=" + state.id + (G.key ? "&key=" + encodeURIComponent(G.key) : "");
+    if ($("qrImg").getAttribute("src") !== src) $("qrImg").src = src;
+    $("qrCap").innerHTML = esc(T.qrScan ? T.qrScan.am : "ስካን አድርገው ይጫረቱ") + "<small>" + esc(T.qrScan ? T.qrScan.en : "Scan to bid") + " · t.me/" + esc(bot) + "</small>";
+  }
+  function renderPlaced() { renderShowcase(); renderQr(); }
+  function applyPlace(kind, d, save) {
+    place[kind] = clean(kind, d || {});
+    if (save) G.lsSet("golow." + kind, JSON.stringify(place[kind]));
+    renderPlaced();
+  }
+  renderPlaced();
+  Bus.on("showcase", function (d) { applyPlace("showcase", d, true); heartbeat(); });
+  Bus.on("qrfree", function (d) { applyPlace("qrfree", d, true); heartbeat(); });
+
+  // Drag to move, drag the corner dot to resize: only in the panel's preview, which then tells every source.
+  if (G.isPreview) {
+    document.body.classList.add("editing");
+    ["showcase", "qrFree"].forEach(function (id) {
+      var el = $(id), kind = id === "qrFree" ? "qrfree" : "showcase";
+      el.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        var stage = $("stage").getBoundingClientRect(), resize = e.target.classList.contains("handle");
+        var start = { x: e.clientX, y: e.clientY, p: Object.assign({}, place[kind]) };
+        var last = 0;
+        el.classList.add("dragging");
+        function move(ev) {
+          var p = Object.assign({}, start.p);
+          if (resize) {
+            var cx = stage.left + (p.x / 100) * stage.width, cy = stage.top + (p.y / 100) * stage.height;
+            p.size = Math.round(Math.max(Math.abs(ev.clientX - cx), Math.abs(ev.clientY - cy)) * 2 * ($("stage").offsetWidth / stage.width));
+          } else {
+            p.x = Math.round((start.p.x + ((ev.clientX - start.x) / stage.width) * 100) * 10) / 10;
+            p.y = Math.round((start.p.y + ((ev.clientY - start.y) / stage.height) * 100) * 10) / 10;
+          }
+          applyPlace(kind, p, false);
+          if (Date.now() - last > 120) { last = Date.now(); Bus.send(kind, place[kind]); }
+        }
+        function up() {
+          el.classList.remove("dragging");
+          el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+          G.lsSet("golow." + kind, JSON.stringify(place[kind]));
+          Bus.send(kind, place[kind]);
+        }
+        el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+      });
+    });
+  }
+
   // ---------- heartbeat ----------
   function heartbeat() {
     var a = state.a;
     Bus.send("state", {
       auctionId: state.id, title: a ? a.title : null, count: state.count, target: state.target,
       status: a ? a.status : null, endsAt: a ? a.endsAt : null, rate: rate.count(), done: state.done, cardOn: state.cardOn,
-      welcomeOn: welcome.on, welcomeStatus: welcome.status, look: look, music: window.GolowMusic ? window.GolowMusic.state() : null
+      welcomeOn: welcome.on, welcomeStatus: welcome.status, look: look, showcase: place.showcase.show, qrfree: place.qrfree.show, music: window.GolowMusic ? window.GolowMusic.state() : null
     });
   }
   setInterval(heartbeat, 3000);

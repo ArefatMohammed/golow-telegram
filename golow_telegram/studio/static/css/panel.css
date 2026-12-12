@@ -171,3 +171,7 @@ code { background: #0c0c12; padding: 1px 5px; border-radius: 6px; font-size: 12p
 .log .k-host { color: #fcd34d; }
 .log .k-chat { color: #a5b4fc; }
 .host-brain { padding: 9px 11px; border: 1px solid #2a2a35; border-radius: 10px; background: #0e0e15; font-size: 13px; line-height: 1.35; }
+.sliders { display: grid; gap: 6px; margin: 10px 0; }
+.sliders label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; margin: 0; font-size: 13px; }
+.sliders output { font-variant-numeric: tabular-nums; color: var(--muted, #9a9aa8); font-size: 12px; }
+.sliders input[type=range] { grid-column: 1 / -1; padding: 0; }
