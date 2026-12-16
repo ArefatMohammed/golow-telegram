@@ -291,7 +291,7 @@ body.editing .place .handle { display: block; position: absolute; right: -26px; 
 .showcase { pointer-events: auto; }
 .showcase .spin { position: relative; transform-style: preserve-3d; }
 .showcase img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; backface-visibility: hidden; transition: opacity .8s; }
-.showcase img.back { position: absolute; inset: 0; height: 100%; object-fit: cover; transform: rotateY(180deg) scaleX(-1); }
+.showcase img.back { position: absolute; inset: 0; height: 100%; object-fit: cover; transform: rotateY(180deg); }
 .showcase img.fade { opacity: 0; }
 .showcase .halo { position: absolute; inset: -18%; z-index: -1; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(255, 200, 60, .55) 0%, rgba(255, 140, 0, .22) 38%, transparent 68%); animation: halo 4s ease-in-out infinite; }
